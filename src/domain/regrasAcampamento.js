@@ -1,52 +1,16 @@
-export const MODALIDADES = {
-  NENHUM: { codigo: 'NENHUM', label: 'Nenhum', nivel: 0 },
-  MIRIM: { codigo: 'MIRIM', label: 'Mirim', nivel: 1 },
-  FAC: { codigo: 'FAC', label: 'FAC', nivel: 2 },
-  JOAM: { codigo: 'JOAM', label: 'JOAM', nivel: 3 },
-  JUVENIL: { codigo: 'JUVENIL', label: 'Juvenil', nivel: 4 },
-  SENIOR: { codigo: 'SENIOR', label: 'Sênior', nivel: 4 },
-  ACAMPA_CASAIS: { codigo: 'ACAMPA_CASAIS', label: 'Acampa de Casais', nivel: 4 },
-  ACAMPA_2: { codigo: 'ACAMPA_2', label: 'Acampa 2', nivel: 3 },
-}
+export const MODALIDADES_PADRAO = [
+  { codigo: 'MIRIM', label: 'Acampamento Mirim', requisitoCodigo: null, descricao: 'Entrada livre (crianças/pré-adolescentes)' },
+  { codigo: 'FAC', label: 'FAC (Formação de Adolescentes Cristãos)', requisitoCodigo: null, descricao: 'Entrada livre para adolescentes' },
+  { codigo: 'JOAM', label: 'JOAM (Jovens Adolescentes em Missão)', requisitoCodigo: 'FAC', descricao: 'Exige ter concluído FAC' },
+  { codigo: 'JUVENIL', label: 'Acampamento Juvenil', requisitoCodigo: 'JOAM', descricao: 'Exige ter concluído JOAM' },
+  { codigo: 'SENIOR', label: 'Acampamento Sênior', requisitoCodigo: 'JUVENIL', descricao: 'Exige ter concluído Juvenil' },
+  { codigo: 'ACAMPA_2', label: 'Acampamento 2 (Aprofundamento)', requisitoCodigo: 'SENIOR', descricao: 'Exige ter concluído Sênior' },
+  { codigo: 'ACAMPA_CASAIS', label: 'Acampamento de Casais', requisitoCodigo: 'ACAMPA_CASAIS', descricao: 'Exige ter concluído o próprio Acampamento de Casais' },
+]
 
-export const LISTA_MODALIDADES = Object.values(MODALIDADES).filter((m) => m.codigo !== 'NENHUM')
+export const LISTA_MODALIDADES = MODALIDADES_PADRAO
 
-/**
- * Escada cumulativa de elegibilidade:
- * - Quem fez MIRIM -> serve no MIRIM
- * - Quem fez FAC -> serve no MIRIM e FAC
- * - Quem fez JOAM -> serve no MIRIM, FAC e JOAM
- * - Quem fez JUVENIL ou SENIOR -> serve em todas as modalidades (Casais exige ter feito Casais)
- */
-export function validarElegibilidade(acampamentoMaisAlto, modalidadeEdicaoAlvo, concluiuCasais = false) {
-  const servoMod = MODALIDADES[acampamentoMaisAlto] || MODALIDADES.NENHUM
-  const alvoMod = MODALIDADES[modalidadeEdicaoAlvo]
-
-  if (!alvoMod || servoMod.nivel === 0) {
-    return {
-      apto: false,
-      motivo: 'Servo não possui acampamento prévio registrado.',
-    }
-  }
-
-  if (alvoMod.codigo === 'ACAMPA_CASAIS' && !concluiuCasais) {
-    return {
-      apto: false,
-      motivo: 'Para servir no Acampa de Casais é necessário ter concluído o Acampa de Casais.',
-    }
-  }
-
-  if (servoMod.nivel < alvoMod.nivel) {
-    return {
-      apto: false,
-      motivo: `Fez apenas ${servoMod.label} (Nível ${servoMod.nivel}). Exige ${alvoMod.label} ou superior.`,
-    }
-  }
-
-  return { apto: true, motivo: 'Apto para servir nesta edição.' }
-}
-
-export const EQUIPES_14 = [
+export const EQUIPES_PADRAO_14 = [
   { codigo: 'ANJOS', nome: 'Anjos', icone: 'mdi-account-heart' },
   { codigo: 'PAI_E_MAE', nome: 'Pai e Mãe', icone: 'mdi-human-male-female-child' },
   { codigo: 'BEM_ESTAR', nome: 'Bem Estar', icone: 'mdi-hand-heart' },
@@ -63,36 +27,113 @@ export const EQUIPES_14 = [
   { codigo: 'MUSICA', nome: 'Música', icone: 'mdi-guitar-acoustic' },
 ]
 
-export const TAMANHOS_CAMISETA = ['14', '16', 'PP', 'P', 'M', 'G', 'GG', 'EGG', 'XG']
+export const EQUIPES_14 = EQUIPES_PADRAO_14
+
+export const ICONES_EQUIPES_DISPONIVEIS = [
+  { title: 'Coração / Anjos', value: 'mdi-account-heart' },
+  { title: 'Família / Casais', value: 'mdi-human-male-female-child' },
+  { title: 'Acolhida / Bem Estar', value: 'mdi-hand-heart' },
+  { title: 'Ferramentas / Manutenção', value: 'mdi-tools' },
+  { title: 'Transporte / Logística', value: 'mdi-truck-delivery' },
+  { title: 'Esportes / Recreação', value: 'mdi-soccer' },
+  { title: 'Prancheta / Secretaria', value: 'mdi-clipboard-text' },
+  { title: 'Cruz / Evangelização', value: 'mdi-cross' },
+  { title: 'Lanche / Cantina', value: 'mdi-food' },
+  { title: 'Talheres / Cozinha', value: 'mdi-silverware-fork-knife' },
+  { title: 'Maleta / Saúde', value: 'mdi-medical-bag' },
+  { title: 'Câmera / Comunicação', value: 'mdi-camera' },
+  { title: 'Oração / Intercessão', value: 'mdi-hands-pray' },
+  { title: 'Violão / Música', value: 'mdi-guitar-acoustic' },
+  { title: 'Estrela / Liturgia', value: 'mdi-star-four-points' },
+  { title: 'Escudo / Segurança', value: 'mdi-shield-check' },
+]
+
+export const TAMANHOS_CAMISETA = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'EXG']
 
 export const CURSOS_SANTO_ANDRE = [
   'Nova Vida',
   'Emaús',
-  '7 Jovens do Evangelho',
-  'Jesus nos 4 Evangelhos',
-  'Moisés',
   'João',
-  'Enchei-vos / Seminário de Vida',
+  'Jesus nos 4 Evangelhos',
+  'História da Salvação',
+  'Moisés',
+  '7 Jovens do Evangelho',
+  'Dinâmica da Comunidade',
+  'Paulo',
+  'Apocalipse',
 ]
 
 export const CATEGORIAS_FINANCEIRAS = [
-  'Taxa Campista',
-  'Taxa Equipe',
+  'Taxa de Inscrição (Campista)',
+  'Taxa de Inscrição (Equipe)',
   'Doação / Patrocínio',
   'Cantina / Vendas',
   'Alimentação / Cozinha',
   'Manutenção / Estrutura',
-  'Papelaria / Crachás',
-  'Saúde / Farmácia',
-  'Transporte / Logística',
+  'Papelaria / Crachás / Camisetas',
+  'Farmácia / Saúde',
+  'Transporte / Combustível',
   'Liturgia / Evangelização',
   'Outros',
 ]
 
 export const FORMAS_PAGAMENTO = [
   'Pix',
+  'Dinheiro',
   'Cartão de Crédito',
   'Cartão de Débito',
-  'Dinheiro',
-  'Transferência',
+  'Transferência Bancária',
 ]
+
+/**
+ * Valida elegibilidade percorrendo a cadeia de pré-requisitos configurada na paróquia.
+ * Ex: Se Juvenil exige JOAM e JOAM exige FAC, quem fez Juvenil atende automaticamente FAC e JOAM.
+ */
+export function validarElegibilidade(
+  modalidadeConcluidaServo,
+  modalidadeAlvo,
+  concluiuCasais = false,
+  listaModalidadesParoquia = MODALIDADES_PADRAO
+) {
+  if (!modalidadeAlvo) return { apto: true, motivo: 'Elegível' }
+
+  const mapa = Object.fromEntries(listaModalidadesParoquia.map((m) => [m.codigo, m]))
+  const alvoObj = mapa[modalidadeAlvo]
+
+  if (modalidadeAlvo === 'ACAMPA_CASAIS') {
+    if (concluiuCasais || modalidadeConcluidaServo === 'ACAMPA_CASAIS') {
+      return { apto: true, motivo: 'Elegível (concluiu Acampa de Casais)' }
+    }
+    return {
+      apto: false,
+      motivo: 'Bloqueado: apenas quem já concluiu o Acampamento de Casais pode servir nesta frente.',
+    }
+  }
+
+  // Sem pré-requisito definido = entrada livre
+  if (!alvoObj || !alvoObj.requisitoCodigo) {
+    return { apto: true, motivo: 'Elegível (entrada livre, sem pré-requisito)' }
+  }
+
+  const requisitoExigido = alvoObj.requisitoCodigo
+
+  // Percorre a cadeia de pré-requisitos a partir da modalidade que o servo concluiu
+  let cursor = modalidadeConcluidaServo
+  const visitados = new Set()
+
+  while (cursor && !visitados.has(cursor)) {
+    if (cursor === requisitoExigido) {
+      return { apto: true, motivo: 'Elegível conforme pré-requisito concluído' }
+    }
+    visitados.add(cursor)
+    cursor = mapa[cursor]?.requisitoCodigo || null
+  }
+
+  const nomeServo = mapa[modalidadeConcluidaServo]?.label || modalidadeConcluidaServo || 'Nenhum'
+  const nomeExigido = mapa[requisitoExigido]?.label || requisitoExigido
+
+  return {
+    apto: false,
+    motivo: `Bloqueado: servo concluiu "${nomeServo}", mas esta frente exige "${nomeExigido}".`,
+  }
+}

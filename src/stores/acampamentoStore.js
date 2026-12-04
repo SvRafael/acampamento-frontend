@@ -1,9 +1,13 @@
 import { defineStore } from 'pinia'
 import { ref, computed, watch } from 'vue'
-import { EQUIPES_14, MODALIDADES, validarElegibilidade } from '@/domain/regrasAcampamento'
+import {
+  EQUIPES_PADRAO_14,
+  MODALIDADES_PADRAO,
+  validarElegibilidade,
+} from '@/domain/regrasAcampamento'
 import { useAuthStore } from '@/stores/authStore'
 
-const STORAGE_KEY = 'acampamento_saas_v3'
+const STORAGE_KEY = 'acampamento_saas_v7'
 
 const dadosIniciais = {
   paroquias: [
@@ -20,8 +24,31 @@ const dadosIniciais = {
       diocese: 'Diocese de Marília',
     },
   ],
+  modalidadesParoquia: [
+    ...MODALIDADES_PADRAO.map((m) => ({ ...m, paroquiaId: 'par-rosario-pompeia' })),
+    ...MODALIDADES_PADRAO.map((m) => ({ ...m, paroquiaId: 'par-saobento-marilia' })),
+  ],
+  equipesConfig: [
+    ...EQUIPES_PADRAO_14.map((e, idx) => ({
+      ...e,
+      ordem: idx + 1,
+      paroquiaId: 'par-rosario-pompeia',
+      modalidade: 'FAC',
+    })),
+    ...EQUIPES_PADRAO_14.map((e, idx) => ({
+      ...e,
+      ordem: idx + 1,
+      paroquiaId: 'par-rosario-pompeia',
+      modalidade: 'JOAM',
+    })),
+    ...EQUIPES_PADRAO_14.map((e, idx) => ({
+      ...e,
+      ordem: idx + 1,
+      paroquiaId: 'par-saobento-marilia',
+      modalidade: 'FAC',
+    })),
+  ],
   edicoes: [
-    // ==================== PARÓQUIA N. SRA. DO ROSÁRIO - FRENTE FAC ====================
     {
       id: 'ed-fac-12',
       paroquiaId: 'par-rosario-pompeia',
@@ -32,6 +59,7 @@ const dadosIniciais = {
       dataFim: '2026-10-18',
       taxaCampista: 250.0,
       taxaEquipe: 150.0,
+      limiteFaltas: 2,
       status: 'INSCRICOES_ABERTAS',
       encerradoEm: null,
       datasFormacoes: [
@@ -46,18 +74,18 @@ const dadosIniciais = {
     {
       id: 'ed-fac-11',
       paroquiaId: 'par-rosario-pompeia',
-      nome: '11º Acampamento FAC (Histórico)',
+      nome: '11º Acampamento FAC',
       modalidade: 'FAC',
       localEvento: 'Terra Nova - Pompeia/SP',
       dataInicio: '2025-10-23',
       dataFim: '2025-10-26',
       taxaCampista: 250.0,
       taxaEquipe: 140.0,
+      limiteFaltas: 2,
       status: 'ENCERRADO',
       encerradoEm: '2025-10-27T18:00:00',
       datasFormacoes: ['1ª Formação', '2ª Formação', '3ª Formação', 'Vivência'],
     },
-    // ==================== PARÓQUIA N. SRA. DO ROSÁRIO - FRENTE JOAM ====================
     {
       id: 'ed-joam-08',
       paroquiaId: 'par-rosario-pompeia',
@@ -68,11 +96,11 @@ const dadosIniciais = {
       dataFim: '2026-11-22',
       taxaCampista: 280.0,
       taxaEquipe: 160.0,
+      limiteFaltas: 2,
       status: 'INSCRICOES_ABERTAS',
       encerradoEm: null,
       datasFormacoes: ['1ª Formação', '2ª Formação', '3ª Formação', 'Vivência'],
     },
-    // ==================== PARÓQUIA SÃO BENTO (OUTRO CLIENTE SAAS) ====================
     {
       id: 'ed-fac-sb-04',
       paroquiaId: 'par-saobento-marilia',
@@ -83,16 +111,17 @@ const dadosIniciais = {
       dataFim: '2026-09-27',
       taxaCampista: 260.0,
       taxaEquipe: 150.0,
+      limiteFaltas: 2,
       status: 'INSCRICOES_ABERTAS',
       encerradoEm: null,
       datasFormacoes: ['1ª Formação', '2ª Formação', 'Vivência'],
     },
   ],
-  // Banco Único de Servos (Compartilhado dentro da Paróquia)
+  // Passaporte Único por CPF (cada paróquia só lista quem possui vínculo em paroquiasVinculadas)
   pessoas: [
     {
       id: 'srv-001',
-      paroquiaId: 'par-rosario-pompeia',
+      paroquiasVinculadas: ['par-rosario-pompeia', 'par-saobento-marilia'],
       nomeCompleto: 'Lucas Henrique Almeida',
       cpf: '389.412.788-10',
       sexo: 'M',
@@ -106,14 +135,14 @@ const dadosIniciais = {
       cursosSantoAndre: ['Nova Vida', 'Emaús'],
       modalidadeNivelMaximo: 'JUVENIL',
       concluiuCasais: false,
-      historicoEquipes: ['2x Manutenção', '1x Anjos'],
+      historicoEquipes: ['2x Manutenção (anteriores)', '1x Anjos (anterior)'],
       talentos: 'Violão, Elétrica, Som',
       tokenAtualizacao: 'tok-lucas-001',
       lgpdAceito: true,
     },
     {
       id: 'srv-002',
-      paroquiaId: 'par-rosario-pompeia',
+      paroquiasVinculadas: ['par-rosario-pompeia'],
       nomeCompleto: 'Mariana Costa Ferreira',
       cpf: '412.890.128-45',
       sexo: 'F',
@@ -127,14 +156,14 @@ const dadosIniciais = {
       cursosSantoAndre: ['Nova Vida', '7 Jovens do Evangelho'],
       modalidadeNivelMaximo: 'JOAM',
       concluiuCasais: false,
-      historicoEquipes: ['3x Anjos', '1x Saúde'],
+      historicoEquipes: ['2x Anjos (anteriores)', '1x Saúde (anterior)'],
       talentos: 'Canto, Primeiros Socorros',
       tokenAtualizacao: 'tok-mariana-002',
       lgpdAceito: true,
     },
     {
       id: 'srv-003',
-      paroquiaId: 'par-rosario-pompeia',
+      paroquiasVinculadas: ['par-rosario-pompeia'],
       nomeCompleto: 'Pedro Augusto Lima',
       cpf: '512.334.678-09',
       sexo: 'M',
@@ -155,7 +184,7 @@ const dadosIniciais = {
     },
     {
       id: 'srv-004',
-      paroquiaId: 'par-rosario-pompeia',
+      paroquiasVinculadas: ['par-rosario-pompeia'],
       nomeCompleto: 'Carlos Eduardo Mendes',
       cpf: '298.765.438-11',
       sexo: 'M',
@@ -169,14 +198,14 @@ const dadosIniciais = {
       cursosSantoAndre: ['Nova Vida', 'Emaús', 'Moisés'],
       modalidadeNivelMaximo: 'SENIOR',
       concluiuCasais: true,
-      historicoEquipes: ['4x Cozinha', '2x Pai e Mãe'],
+      historicoEquipes: ['3x Cozinha (anteriores)', '2x Pai e Mãe (anteriores)'],
       talentos: 'Culinária (Masterchef), Liderança',
       tokenAtualizacao: 'tok-carlos-004',
       lgpdAceito: true,
     },
     {
       id: 'srv-005',
-      paroquiaId: 'par-rosario-pompeia',
+      paroquiasVinculadas: ['par-rosario-pompeia'],
       nomeCompleto: 'Gabriel Santos Oliveira',
       cpf: '478.231.908-22',
       sexo: 'M',
@@ -190,14 +219,78 @@ const dadosIniciais = {
       cursosSantoAndre: ['Nova Vida'],
       modalidadeNivelMaximo: 'FAC',
       concluiuCasais: false,
-      historicoEquipes: ['1x Logística'],
+      historicoEquipes: ['1x Logística (anterior)'],
       talentos: 'Informática, Design',
       tokenAtualizacao: 'tok-gabriel-005',
       lgpdAceito: true,
     },
     {
+      id: 'srv-006',
+      paroquiasVinculadas: ['par-rosario-pompeia'],
+      nomeCompleto: 'Juliana Martins Prado',
+      cpf: '395.618.204-71',
+      sexo: 'F',
+      dataNascimento: '1999-09-17',
+      whatsapp: '(14) 99741-2208',
+      instagram: '@julianaprado',
+      profissao: 'Professora',
+      tipoSanguineo: 'O+',
+      alergias: 'Nenhuma',
+      sacramentos: ['Batismo', '1ª Eucaristia', 'Crisma'],
+      cursosSantoAndre: ['Nova Vida', 'Emaús'],
+      modalidadeNivelMaximo: 'JOAM',
+      concluiuCasais: false,
+      historicoEquipes: ['2x Evangelização (anteriores)', '1x Secretaria (anterior)'],
+      talentos: 'Canto, Dinâmicas, Organização',
+      tokenAtualizacao: 'tok-juliana-006',
+      lgpdAceito: true,
+    },
+    {
+      id: 'srv-007',
+      paroquiasVinculadas: ['par-rosario-pompeia'],
+      nomeCompleto: 'Rafael Oliveira Costa',
+      cpf: '421.908.312-55',
+      sexo: 'M',
+      dataNascimento: '1994-02-28',
+      whatsapp: '(14) 99689-1044',
+      instagram: '@rafaelcosta',
+      profissao: 'Eletricista',
+      tipoSanguineo: 'B-',
+      alergias: 'Nenhuma',
+      sacramentos: ['Batismo', '1ª Eucaristia', 'Crisma'],
+      cursosSantoAndre: ['Nova Vida'],
+      modalidadeNivelMaximo: 'JUVENIL',
+      concluiuCasais: true,
+      historicoEquipes: ['3x Manutenção (anteriores)', '1x Logística (anterior)'],
+      talentos: 'Som, Iluminação, Elétrica',
+      tokenAtualizacao: 'tok-rafael-007',
+      lgpdAceito: true,
+    },
+    {
+      id: 'srv-008',
+      paroquiasVinculadas: ['par-rosario-pompeia'],
+      nomeCompleto: 'Beatriz Nogueira Rocha',
+      cpf: '469.772.348-60',
+      sexo: 'F',
+      dataNascimento: '2010-04-30',
+      whatsapp: '(14) 99633-7744',
+      instagram: '@biarocha',
+      profissao: 'Estudante',
+      tipoSanguineo: 'A+',
+      alergias: 'Nenhuma',
+      sacramentos: ['Batismo', '1ª Eucaristia', 'Crisma'],
+      cursosSantoAndre: [],
+      modalidadeNivelMaximo: 'FAC',
+      concluiuCasais: false,
+      historicoEquipes: [],
+      talentos: 'Recreação, Comunicação',
+      tokenAtualizacao: 'tok-beatriz-008',
+      lgpdAceito: true,
+    },
+    // Vinculado apenas a São Bento de Marília (não aparece na lista de Pompeia, mas pode ser puxado pelo CPF)
+    {
       id: 'srv-sb-001',
-      paroquiaId: 'par-saobento-marilia',
+      paroquiasVinculadas: ['par-saobento-marilia'],
       nomeCompleto: 'Thiago Ribeiro Nogueira',
       cpf: '333.444.555-66',
       sexo: 'M',
@@ -211,14 +304,13 @@ const dadosIniciais = {
       cursosSantoAndre: ['Nova Vida', 'Emaús'],
       modalidadeNivelMaximo: 'SENIOR',
       concluiuCasais: true,
-      historicoEquipes: ['3x Secretaria'],
+      historicoEquipes: ['3x Secretaria (anteriores)'],
       talentos: 'Gestão, Violão',
       tokenAtualizacao: 'tok-thiago-sb',
       lgpdAceito: true,
     },
   ],
   inscricoesEquipe: [
-    // Equipe do 12º FAC (Visível apenas para Direção FAC)
     {
       id: 'ie-01',
       edicaoId: 'ed-fac-12',
@@ -279,7 +371,7 @@ const dadosIniciais = {
       presencas: { '1ª Formação': 'P', '2ª Formação (25/Jul)': 'F', 'Igreja Viva (01/Ago)': 'P' },
       valorPago: 75.0,
     },
-    // Histórico do 11º FAC (Encerrado - Visível apenas para Direção FAC)
+    // Histórico do 11º FAC (Encerrado - Pompeia)
     {
       id: 'ie-hist-11-1',
       edicaoId: 'ed-fac-11',
@@ -292,7 +384,19 @@ const dadosIniciais = {
       presencas: { '1ª Formação': 'P', '2ª Formação': 'P', '3ª Formação': 'P', 'Vivência': 'P' },
       valorPago: 140.0,
     },
-    // Equipe do 8º JOAM (Visível apenas para Direção JOAM)
+    {
+      id: 'ie-hist-11-2',
+      edicaoId: 'ed-fac-11',
+      pessoaId: 'srv-004',
+      equipeAlocada: 'COZINHA',
+      funcao: 'COORDENADOR',
+      servindoOutroAcampamento: false,
+      qualOutroAcampamento: '',
+      indisponibilidadeDatas: [],
+      presencas: { '1ª Formação': 'P', '2ª Formação': 'P', '3ª Formação': 'P', 'Vivência': 'P' },
+      valorPago: 140.0,
+    },
+    // 8º JOAM (Pompeia)
     {
       id: 'ie-joam-01',
       edicaoId: 'ed-joam-08',
@@ -305,19 +409,7 @@ const dadosIniciais = {
       presencas: { '1ª Formação': 'P' },
       valorPago: 160.0,
     },
-    {
-      id: 'ie-joam-02',
-      edicaoId: 'ed-joam-08',
-      pessoaId: 'srv-004',
-      equipeAlocada: 'PAI_E_MAE',
-      funcao: 'COORDENADOR',
-      servindoOutroAcampamento: false,
-      qualOutroAcampamento: '',
-      indisponibilidadeDatas: [],
-      presencas: { '1ª Formação': 'P' },
-      valorPago: 160.0,
-    },
-    // São Bento (Outro Tenant)
+    // São Bento (Marília) - Lucas (srv-001) também serviu lá!
     {
       id: 'ie-sb-01',
       edicaoId: 'ed-fac-sb-04',
@@ -330,8 +422,19 @@ const dadosIniciais = {
       presencas: { '1ª Formação': 'P' },
       valorPago: 150.0,
     },
+    {
+      id: 'ie-sb-02',
+      edicaoId: 'ed-fac-sb-04',
+      pessoaId: 'srv-001',
+      equipeAlocada: 'MUSICA',
+      funcao: 'SERVO',
+      servindoOutroAcampamento: false,
+      qualOutroAcampamento: '',
+      indisponibilidadeDatas: [],
+      presencas: { '1ª Formação': 'P' },
+      valorPago: 150.0,
+    },
   ],
-  // Cadastro Geral de Campistas (Compartilhado por Paróquia)
   campistas: [
     {
       id: 'cmp-01',
@@ -384,54 +487,29 @@ const dadosIniciais = {
       valorPago: 250.0,
     },
     {
-      id: 'cmp-joam-01',
+      id: 'cmp-03',
       paroquiaId: 'par-rosario-pompeia',
-      edicaoId: 'ed-joam-08',
+      edicaoId: 'ed-fac-11',
       numeroInscricao: 1,
-      nomeCompleto: 'Helena Martins Souza',
-      cpf: '490.111.222-33',
-      dataNascimento: '2006-03-12',
+      nomeCompleto: 'Beatriz Nogueira Rocha',
+      cpf: '469.772.348-60',
+      dataNascimento: '2010-04-30',
       sexo: 'F',
-      nomePai: 'Antônio Souza',
-      nomeMae: 'Lúcia Martins',
-      telefoneResponsavel: '(14) 99811-4455',
-      escola: 'UNIVEM - Direito',
+      nomePai: 'João Rocha',
+      nomeMae: 'Helena Nogueira',
+      telefoneResponsavel: '(14) 99633-7744',
+      escola: 'EE Culto à Ciência',
       sacramentos: ['Batismo', '1ª Eucaristia', 'Crisma'],
       fezMirim: true,
-      tamanhoCamiseta: 'P',
-      familiarTrabalhando: '',
-      possuiAlertaMedico: false,
-      descricaoMedica: 'Nenhuma.',
-      medicamentosContinuos: [],
-      responsavelNome: 'Helena Martins Souza',
-      responsavelRg: '41.222.333-4',
-      autorizacaoAceita: true,
-      valorPago: 280.0,
-    },
-    {
-      id: 'cmp-sb-01',
-      paroquiaId: 'par-saobento-marilia',
-      edicaoId: 'ed-fac-sb-04',
-      numeroInscricao: 1,
-      nomeCompleto: 'Arthur Lima Vasconcelos',
-      cpf: '510.999.888-77',
-      dataNascimento: '2012-08-15',
-      sexo: 'M',
-      nomePai: 'Ricardo Vasconcelos',
-      nomeMae: 'Camila Lima',
-      telefoneResponsavel: '(14) 99222-1100',
-      escola: 'Colégio Cristo Rei',
-      sacramentos: ['Batismo', '1ª Eucaristia'],
-      fezMirim: false,
       tamanhoCamiseta: 'M',
       familiarTrabalhando: '',
       possuiAlertaMedico: false,
       descricaoMedica: 'Nenhuma.',
       medicamentosContinuos: [],
-      responsavelNome: 'Camila Lima',
-      responsavelRg: '31.987.654-2',
+      responsavelNome: 'Helena Nogueira',
+      responsavelRg: '25.111.222-3',
       autorizacaoAceita: true,
-      valorPago: 260.0,
+      valorPago: 250.0,
     },
   ],
   movimentacoes: [
@@ -441,7 +519,6 @@ const dadosIniciais = {
       data: '2026-07-05',
       tipo: 'ENTRADA',
       categoria: 'Doação / Patrocínio',
-      equipe: 'SECRETARIA',
       descricao: 'Doação Empresários Paróquia N. Sra. do Rosário',
       formaPagamento: 'Pix',
       valor: 1500.0,
@@ -452,7 +529,6 @@ const dadosIniciais = {
       data: '2026-07-18',
       tipo: 'ENTRADA',
       categoria: 'Cantina / Vendas',
-      equipe: 'CANTINA',
       descricao: 'Venda de Pastel Pós-Missa',
       formaPagamento: 'Dinheiro',
       valor: 840.0,
@@ -463,32 +539,9 @@ const dadosIniciais = {
       data: '2026-08-02',
       tipo: 'SAIDA',
       categoria: 'Manutenção / Estrutura',
-      equipe: 'MANUTENCAO',
       descricao: 'Fios elétricos, lâmpadas e lonas Terra Nova',
       formaPagamento: 'Cartão de Débito',
       valor: 485.5,
-    },
-    {
-      id: 'fin-04',
-      edicaoId: 'ed-fac-12',
-      data: '2026-09-10',
-      tipo: 'SAIDA',
-      categoria: 'Alimentação / Cozinha',
-      equipe: 'COZINHA',
-      descricao: 'Compra antecipada de carnes e não-perecíveis',
-      formaPagamento: 'Pix',
-      valor: 1150.0,
-    },
-    {
-      id: 'fin-joam-01',
-      edicaoId: 'ed-joam-08',
-      data: '2026-08-12',
-      tipo: 'ENTRADA',
-      categoria: 'Doação / Patrocínio',
-      equipe: 'SECRETARIA',
-      descricao: 'Patrocínio Comunidade JOAM',
-      formaPagamento: 'Pix',
-      valor: 950.0,
     },
   ],
 }
@@ -498,6 +551,8 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
   const salvo = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null')
 
   const paroquias = ref(salvo?.paroquias || dadosIniciais.paroquias)
+  const modalidadesParoquia = ref(salvo?.modalidadesParoquia || dadosIniciais.modalidadesParoquia)
+  const equipesConfig = ref(salvo?.equipesConfig || dadosIniciais.equipesConfig)
   const edicoes = ref(salvo?.edicoes || dadosIniciais.edicoes)
   const edicaoAtivaId = ref(salvo?.edicaoAtivaId || 'ed-fac-12')
   const pessoas = ref(salvo?.pessoas || dadosIniciais.pessoas)
@@ -506,12 +561,24 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
   const movimentacoes = ref(salvo?.movimentacoes || dadosIniciais.movimentacoes)
 
   watch(
-    [paroquias, edicoes, edicaoAtivaId, pessoas, inscricoesEquipe, campistas, movimentacoes],
+    [
+      paroquias,
+      modalidadesParoquia,
+      equipesConfig,
+      edicoes,
+      edicaoAtivaId,
+      pessoas,
+      inscricoesEquipe,
+      campistas,
+      movimentacoes,
+    ],
     () => {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
           paroquias: paroquias.value,
+          modalidadesParoquia: modalidadesParoquia.value,
+          equipesConfig: equipesConfig.value,
           edicoes: edicoes.value,
           edicaoAtivaId: edicaoAtivaId.value,
           pessoas: pessoas.value,
@@ -533,7 +600,24 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     () => paroquias.value.find((p) => p.id === paroquiaAtivaId.value) || paroquias.value[0]
   )
 
-  // Edições visíveis: apenas da mesma Paróquia E da mesma Modalidade da Direção logada
+  function listarModalidadesDaParoquia(paroquiaId) {
+    const lista = modalidadesParoquia.value.filter((m) => m.paroquiaId === paroquiaId)
+    return lista.length > 0 ? lista : MODALIDADES_PADRAO
+  }
+
+  const modalidadesParoquiaAtiva = computed(() =>
+    listarModalidadesDaParoquia(paroquiaAtivaId.value)
+  )
+
+  const equipesFrenteAtiva = computed(() => {
+    return equipesConfig.value
+      .filter(
+        (e) =>
+          e.paroquiaId === paroquiaAtivaId.value && e.modalidade === modalidadeLogada.value
+      )
+      .sort((a, b) => (a.ordem || 0) - (b.ordem || 0))
+  })
+
   const edicoesParoquiaAtiva = computed(() =>
     edicoes.value.filter(
       (e) => e.paroquiaId === paroquiaAtivaId.value && e.modalidade === modalidadeLogada.value
@@ -545,10 +629,23 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     return lista.find((e) => e.id === edicaoAtivaId.value) || lista[0] || null
   })
 
-  // Sincroniza a edição ativa sempre que trocar de Paróquia ou de Frente/Modalidade no login
   watch(
     [paroquiaAtivaId, modalidadeLogada],
     ([novaParoquia, novaModalidade]) => {
+      const jaTemEquipes = equipesConfig.value.some(
+        (e) => e.paroquiaId === novaParoquia && e.modalidade === novaModalidade
+      )
+      if (!jaTemEquipes) {
+        EQUIPES_PADRAO_14.forEach((eq, idx) => {
+          equipesConfig.value.push({
+            ...eq,
+            ordem: idx + 1,
+            paroquiaId: novaParoquia,
+            modalidade: novaModalidade,
+          })
+        })
+      }
+
       const pertence = edicoes.value.some(
         (e) =>
           e.id === edicaoAtivaId.value &&
@@ -567,12 +664,133 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
 
   const edicaoAtivaEncerrada = computed(() => edicaoAtiva.value?.status === 'ENCERRADO')
 
-  // Banco Único de Servos: compartilhado em toda a Paróquia (para validar elegibilidade entre frentes)
+  // ==================== PASSAPORTE ÚNICO POR CPF + HISTÓRICO CRUZADO ====================
+
+  function obterNomeCurtoParoquia(paroquiaId) {
+    const p = paroquias.value.find((item) => item.id === paroquiaId)
+    if (!p) return 'Paróquia'
+    return p.cidade ? `${p.nome} (${p.cidade})` : p.nome
+  }
+
+  /**
+   * Consolida TODOS os acampamentos que a pessoa FEZ (campista)
+   * e TODOS os acampamentos/equipes/cargos que ela SERVIU em QUALQUER paróquia vinculada ao seu CPF.
+   */
+  function obterHistoricoCompletoPessoa(pessoaId) {
+    const pessoa = pessoas.value.find((p) => p.id === pessoaId)
+    if (!pessoa) {
+      return {
+        comoCampista: [],
+        comoServo: [],
+        legadoEquipes: [],
+        totalComoCampista: 0,
+        totalComoServo: 0,
+        totalCoordenacoes: 0,
+      }
+    }
+
+    const cpfLimpo = (pessoa.cpf || '').replace(/\D/g, '')
+    const nomeNorm = (pessoa.nomeCompleto || '').trim().toLowerCase()
+
+    // 1. Todos os acampamentos que FEZ como campista (em qualquer paróquia)
+    const comoCampista = campistas.value
+      .filter((c) => {
+        const cpfCmp = (c.cpf || '').replace(/\D/g, '')
+        if (cpfLimpo && cpfCmp) return cpfLimpo === cpfCmp
+        return (
+          c.paroquiaId === paroquiaAtivaId.value &&
+          (c.nomeCompleto || '').trim().toLowerCase() === nomeNorm
+        )
+      })
+      .map((c) => {
+        const ed = edicoes.value.find((e) => e.id === c.edicaoId)
+        const parId = ed?.paroquiaId || c.paroquiaId
+        return {
+          id: c.id,
+          edicaoId: c.edicaoId,
+          edicaoNome: ed?.nome || 'Edição anterior',
+          modalidade: ed?.modalidade || '-',
+          paroquiaId: parId,
+          paroquiaNome: obterNomeCurtoParoquia(parId),
+          outraParoquia: parId !== paroquiaAtivaId.value,
+          dataInicio: ed?.dataInicio || '',
+          dataFim: ed?.dataFim || '',
+          localEvento: ed?.localEvento || '',
+          statusEdicao: ed?.status || 'ENCERRADO',
+          numeroInscricao: c.numeroInscricao,
+        }
+      })
+      .sort((a, b) => (b.dataInicio || '').localeCompare(a.dataInicio || ''))
+
+    // 2. Todos os acampamentos que SERVIU nas equipes (em qualquer paróquia)
+    const comoServo = inscricoesEquipe.value
+      .filter((ie) => ie.pessoaId === pessoa.id)
+      .map((ie) => {
+        const ed = edicoes.value.find((e) => e.id === ie.edicaoId)
+        if (!ed) return null
+
+        const eqObj = equipesConfig.value.find(
+          (eq) =>
+            eq.paroquiaId === ed.paroquiaId &&
+            eq.modalidade === ed.modalidade &&
+            eq.codigo === ie.equipeAlocada
+        )
+        const eqPadrao = EQUIPES_PADRAO_14.find((eq) => eq.codigo === ie.equipeAlocada)
+        const faltas = Object.values(ie.presencas || {}).filter((v) => v === 'F').length
+
+        return {
+          id: ie.id,
+          edicaoId: ie.edicaoId,
+          edicaoNome: ed.nome,
+          modalidade: ed.modalidade,
+          paroquiaId: ed.paroquiaId,
+          paroquiaNome: obterNomeCurtoParoquia(ed.paroquiaId),
+          outraParoquia: ed.paroquiaId !== paroquiaAtivaId.value,
+          dataInicio: ed.dataInicio || '',
+          dataFim: ed.dataFim || '',
+          localEvento: ed.localEvento || '',
+          statusEdicao: ed.status,
+          equipeCodigo: ie.equipeAlocada,
+          equipeNome:
+            eqObj?.nome ||
+            eqPadrao?.nome ||
+            (ie.equipeAlocada ? ie.equipeAlocada : 'Aguardando divisão'),
+          funcao: ie.funcao || 'SERVO',
+          faltas,
+        }
+      })
+      .filter(Boolean)
+      .sort((a, b) => (b.dataInicio || '').localeCompare(a.dataInicio || ''))
+
+    // 3. Registros legados (anteriores ao uso do sistema)
+    const legadoEquipes = [...(pessoa.historicoEquipes || [])]
+    const totalCoordenacoes = comoServo.filter((s) => s.funcao === 'COORDENADOR').length
+
+    return {
+      comoCampista,
+      comoServo,
+      legadoEquipes,
+      totalComoCampista: comoCampista.length,
+      totalComoServo: comoServo.length + legadoEquipes.length,
+      totalCoordenacoes,
+    }
+  }
+
+  // Lista apenas pessoas que possuem vínculo com a paróquia logada (garantindo isolamento SaaS),
+  // mas carrega o histórico cruzado completo delas!
   const pessoasParoquiaAtiva = computed(() =>
-    pessoas.value.filter((p) => p.paroquiaId === paroquiaAtivaId.value)
+    pessoas.value
+      .filter((p) => {
+        const vinculadas = p.paroquiasVinculadas || (p.paroquiaId ? [p.paroquiaId] : [])
+        return vinculadas.includes(paroquiaAtivaId.value)
+      })
+      .map((p) => ({
+        ...p,
+        historicoCompleto: obterHistoricoCompletoPessoa(p.id),
+      }))
   )
 
-  // Cadastro Geral de Campistas: compartilhado em toda a Paróquia (exceção solicitada)
+  // Banco de Campistas isolado por Paróquia
   const campistasParoquiaAtiva = computed(() =>
     campistas.value
       .filter((c) => c.paroquiaId === paroquiaAtivaId.value)
@@ -586,13 +804,14 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       })
   )
 
-  // ==================== DADOS EXCLUSIVOS DA EDIÇÃO ATIVA ====================
+  // ==================== DADOS DA EDIÇÃO ATIVA ====================
 
   const equipeEnriquecidaEdicaoAtiva = computed(() => {
     const edicao = edicaoAtiva.value
     if (!edicao) return []
 
     const campistasDaEdicao = campistas.value.filter((c) => c.edicaoId === edicao.id)
+    const limiteFaltasEdicao = Number(edicao.limiteFaltas || 2)
 
     return inscricoesEquipe.value
       .filter((ie) => ie.edicaoId === edicao.id)
@@ -601,7 +820,8 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
         const elegibilidade = validarElegibilidade(
           pessoa.modalidadeNivelMaximo,
           edicao.modalidade,
-          pessoa.concluiuCasais
+          pessoa.concluiuCasais,
+          modalidadesParoquiaAtiva.value
         )
 
         const temFilhoCampista = campistasDaEdicao.some((c) => {
@@ -628,7 +848,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
           elegibilidade,
           temFilhoCampista,
           faltasNaoJustificadas,
-          estouroFaltas: faltasNaoJustificadas >= 2,
+          estouroFaltas: faltasNaoJustificadas >= limiteFaltasEdicao,
           statusPagamento,
         }
       })
@@ -690,7 +910,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
   })
 
   const resumoEquipes = computed(() => {
-    return EQUIPES_14.map((eq) => {
+    return equipesFrenteAtiva.value.map((eq) => {
       const membros = equipeEnriquecidaEdicaoAtiva.value.filter((m) => m.equipeAlocada === eq.codigo)
       const temCoordenador = membros.some((m) => m.funcao === 'COORDENADOR')
       return {
@@ -704,6 +924,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
   const alertasCriticos = computed(() => {
     if (!edicaoAtiva.value || edicaoAtivaEncerrada.value) return []
     const lista = []
+    const limiteFaltas = Number(edicaoAtiva.value?.limiteFaltas || 2)
 
     equipeEnriquecidaEdicaoAtiva.value.forEach((m) => {
       if (!m.elegibilidade.apto) {
@@ -716,8 +937,8 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       if (m.estouroFaltas) {
         lista.push({
           tipo: 'warning',
-          titulo: `Estouro de Faltas: ${m.pessoa.nomeCompleto}`,
-          detalhe: `${m.faltasNaoJustificadas} faltas não justificadas nas formações.`,
+          titulo: `Estouro de Faltas (${m.faltasNaoJustificadas}/${limiteFaltas}): ${m.pessoa.nomeCompleto}`,
+          detalhe: `Atingiu ou ultrapassou o limite de ${limiteFaltas} falta(s) configurada(s).`,
         })
       }
       if (m.temFilhoCampista) {
@@ -749,7 +970,151 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     return lista
   })
 
-  // ==================== ACTIONS ====================
+  // ==================== ONBOARDING SAAS & CONFIGURAÇÕES ====================
+
+  function cadastrarFrenteSaas({
+    paroquiaIdExistente,
+    novaParoquiaNome,
+    novaParoquiaCidade,
+    nomeFrente,
+    requisitoCodigo = null,
+    descricaoFrente = '',
+  }) {
+    let alvoParoquiaId = paroquiaIdExistente
+    let alvoParoquiaObj = paroquias.value.find((p) => p.id === alvoParoquiaId)
+
+    if (!alvoParoquiaId || alvoParoquiaId === 'NOVA_PAROQUIA') {
+      alvoParoquiaId = `par-${Date.now()}`
+      alvoParoquiaObj = {
+        id: alvoParoquiaId,
+        nome: novaParoquiaNome.trim(),
+        cidade: novaParoquiaCidade.trim(),
+        diocese: '',
+      }
+      paroquias.value.push(alvoParoquiaObj)
+    }
+
+    const slug = (nomeFrente || 'FRENTE')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '_')
+
+    const existente = modalidadesParoquia.value.find(
+      (m) => m.paroquiaId === alvoParoquiaId && m.codigo === slug
+    )
+
+    if (!existente) {
+      modalidadesParoquia.value.push({
+        codigo: slug,
+        label: nomeFrente.trim(),
+        requisitoCodigo: requisitoCodigo || null,
+        descricao: descricaoFrente.trim() || 'Frente cadastrada na assinatura SaaS',
+        paroquiaId: alvoParoquiaId,
+      })
+    }
+
+    return {
+      paroquiaId: alvoParoquiaId,
+      paroquiaNome: `${alvoParoquiaObj.nome} - ${alvoParoquiaObj.cidade}`,
+      modalidadeCodigo: slug,
+    }
+  }
+
+  function atualizarConfiguracoesEdicao(edicaoId, dados) {
+    const ed = edicoes.value.find((e) => e.id === edicaoId)
+    if (ed) {
+      Object.assign(ed, dados)
+    }
+  }
+
+  function salvarEquipeConfig({ codigo, nome, icone }) {
+    const existente = equipesConfig.value.find(
+      (e) =>
+        e.paroquiaId === paroquiaAtivaId.value &&
+        e.modalidade === modalidadeLogada.value &&
+        e.codigo === codigo
+    )
+    if (existente) {
+      existente.nome = nome
+      existente.icone = icone || existente.icone
+      return
+    }
+
+    const slug = (nome || 'EQUIPE')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '_')
+    const novoCodigo = codigo || `${slug}_${Date.now().toString().slice(-4)}`
+
+    equipesConfig.value.push({
+      codigo: novoCodigo,
+      nome,
+      icone: icone || 'mdi-account-group',
+      ordem: equipesFrenteAtiva.value.length + 1,
+      paroquiaId: paroquiaAtivaId.value,
+      modalidade: modalidadeLogada.value,
+    })
+  }
+
+  function removerEquipeConfig(codigo) {
+    const idx = equipesConfig.value.findIndex(
+      (e) =>
+        e.paroquiaId === paroquiaAtivaId.value &&
+        e.modalidade === modalidadeLogada.value &&
+        e.codigo === codigo
+    )
+    if (idx !== -1) {
+      equipesConfig.value.splice(idx, 1)
+    }
+  }
+
+  function restaurarEquipesPadrao() {
+    equipesConfig.value = equipesConfig.value.filter(
+      (e) =>
+        !(e.paroquiaId === paroquiaAtivaId.value && e.modalidade === modalidadeLogada.value)
+    )
+    EQUIPES_PADRAO_14.forEach((eq, idx) => {
+      equipesConfig.value.push({
+        ...eq,
+        ordem: idx + 1,
+        paroquiaId: paroquiaAtivaId.value,
+        modalidade: modalidadeLogada.value,
+      })
+    })
+  }
+
+  function salvarModalidadeParoquia({ codigo, label, requisitoCodigo = null, descricao = '' }) {
+    const slug = (codigo || label || 'MODALIDADE')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '_')
+
+    const existente = modalidadesParoquia.value.find(
+      (m) => m.paroquiaId === paroquiaAtivaId.value && m.codigo === slug
+    )
+    if (existente) {
+      if (existente.codigo !== modalidadeLogada.value) return existente
+      existente.label = label
+      existente.requisitoCodigo = requisitoCodigo || null
+      existente.descricao = descricao
+      return existente
+    }
+
+    const nova = {
+      codigo: slug,
+      label,
+      requisitoCodigo: requisitoCodigo || null,
+      descricao: descricao || 'Frente cadastrada na paróquia',
+      paroquiaId: paroquiaAtivaId.value,
+    }
+    modalidadesParoquia.value.push(nova)
+    return nova
+  }
+
+  // ==================== ACTIONS OPERACIONAIS ====================
 
   function selecionarEdicao(id) {
     edicaoAtivaId.value = id
@@ -760,7 +1125,8 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     edicoes.value.unshift({
       id,
       paroquiaId: paroquiaAtivaId.value,
-      modalidade: modalidadeLogada.value, // Sempre vinculada à modalidade da Direção logada
+      modalidade: modalidadeLogada.value,
+      limiteFaltas: 2,
       status: 'INSCRICOES_ABERTAS',
       encerradoEm: null,
       ...novaEdicao,
@@ -772,52 +1138,32 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     const edicao = edicoes.value.find((e) => e.id === edicaoId)
     if (!edicao || edicao.status === 'ENCERRADO') return
 
-    const inscritosEdicao = inscricoesEquipe.value.filter(
-      (ie) => ie.edicaoId === edicao.id && ie.equipeAlocada
-    )
-
-    inscritosEdicao.forEach((ie) => {
-      const pessoa = pessoas.value.find((p) => p.id === ie.pessoaId)
-      const nomeEq = EQUIPES_14.find((eq) => eq.codigo === ie.equipeAlocada)?.nome
-      if (pessoa && nomeEq) {
-        if (!pessoa.historicoEquipes) pessoa.historicoEquipes = []
-        const registro = `${nomeEq} (${edicao.nome})`
-        if (!pessoa.historicoEquipes.includes(registro)) {
-          pessoa.historicoEquipes.push(registro)
-        }
-      }
-    })
-
     if (promoverCampistasParaServos) {
       const campistasConcluintes = campistas.value.filter((c) => c.edicaoId === edicao.id)
-      const nivelNovo = MODALIDADES[edicao.modalidade]?.nivel || 0
 
       campistasConcluintes.forEach((cmp) => {
         const cpfLimpo = (cmp.cpf || '').replace(/\D/g, '')
         const existente = cpfLimpo
-          ? pessoas.value.find(
-              (p) =>
-                p.paroquiaId === edicao.paroquiaId &&
-                (p.cpf || '').replace(/\D/g, '') === cpfLimpo
-            )
+          ? pessoas.value.find((p) => (p.cpf || '').replace(/\D/g, '') === cpfLimpo)
           : pessoas.value.find(
               (p) =>
-                p.paroquiaId === edicao.paroquiaId &&
+                (p.paroquiasVinculadas || []).includes(edicao.paroquiaId) &&
                 p.nomeCompleto.toLowerCase() === cmp.nomeCompleto.toLowerCase()
             )
 
         if (existente) {
-          const nivelAtual = MODALIDADES[existente.modalidadeNivelMaximo]?.nivel || 0
-          if (nivelNovo > nivelAtual) {
-            existente.modalidadeNivelMaximo = edicao.modalidade
-          }
+          existente.modalidadeNivelMaximo = edicao.modalidade
           if (edicao.modalidade === 'ACAMPA_CASAIS') {
             existente.concluiuCasais = true
+          }
+          if (!existente.paroquiasVinculadas) existente.paroquiasVinculadas = []
+          if (!existente.paroquiasVinculadas.includes(edicao.paroquiaId)) {
+            existente.paroquiasVinculadas.push(edicao.paroquiaId)
           }
         } else {
           pessoas.value.push({
             id: `srv-promo-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-            paroquiaId: edicao.paroquiaId,
+            paroquiasVinculadas: [edicao.paroquiaId],
             nomeCompleto: cmp.nomeCompleto,
             cpf: cmp.cpf || `PENDENTE-${cmp.numeroInscricao}`,
             sexo: cmp.sexo || 'M',
@@ -844,35 +1190,47 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     edicao.encerradoEm = new Date().toISOString()
   }
 
-  function buscarPessoaPorCpf(cpf, paroquiaEspecificaId = null) {
-    const alvoParoquia = paroquiaEspecificaId || paroquiaAtivaId.value
+  /**
+   * Busca global no Passaporte Único por CPF (para reaproveitamento entre paróquias).
+   */
+  function buscarPessoaPorCpf(cpf) {
     const limpo = (cpf || '').replace(/\D/g, '')
     if (!limpo) return null
-    return (
-      pessoas.value.find(
-        (p) =>
-          p.paroquiaId === alvoParoquia && (p.cpf || '').replace(/\D/g, '') === limpo
-      ) || null
-    )
+    return pessoas.value.find((p) => (p.cpf || '').replace(/\D/g, '') === limpo) || null
   }
 
-  function salvarPessoaNoBancoUnico(dadosPessoa) {
+  /**
+   * Salva ou atualiza a pessoa no Passaporte Único e garante o vínculo com a paróquia solicitante.
+   */
+function salvarPessoaNoBancoUnico(dadosPessoa) {
     const alvoParoquia = dadosPessoa.paroquiaId || paroquiaAtivaId.value
     const existente = dadosPessoa.id
       ? pessoas.value.find((p) => p.id === dadosPessoa.id)
-      : buscarPessoaPorCpf(dadosPessoa.cpf, alvoParoquia)
+      : buscarPessoaPorCpf(dadosPessoa.cpf)
+
+    const { historicoCompleto, paroquiaId, ...limpo } = dadosPessoa
+    const dadosConsentimento = {
+      usoImagemAceito: Boolean(dadosPessoa.usoImagemAceito),
+      lgpdAceito: dadosPessoa.lgpdAceito !== undefined ? Boolean(dadosPessoa.lgpdAceito) : true,
+      dataAceiteTermos: new Date().toISOString(),
+    }
 
     if (existente) {
-      Object.assign(existente, dadosPessoa)
+      Object.assign(existente, limpo, dadosConsentimento)
+      if (!existente.paroquiasVinculadas) existente.paroquiasVinculadas = []
+      if (alvoParoquia && !existente.paroquiasVinculadas.includes(alvoParoquia)) {
+        existente.paroquiasVinculadas.push(alvoParoquia)
+      }
       return existente
     }
 
     const novo = {
       id: `srv-${Date.now()}`,
-      paroquiaId: alvoParoquia,
+      paroquiasVinculadas: alvoParoquia ? [alvoParoquia] : [],
       historicoEquipes: [],
       tokenAtualizacao: `tok-${Date.now()}`,
-      ...dadosPessoa,
+      ...limpo,
+      ...dadosConsentimento,
     }
     pessoas.value.push(novo)
     return novo
@@ -889,6 +1247,16 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
   }) {
     const alvoEdicaoId = edicaoId || edicaoAtiva.value?.id
     if (!alvoEdicaoId) return null
+
+    // Garante o vínculo da pessoa com a paróquia dona desta edição
+    const edObj = edicoes.value.find((e) => e.id === alvoEdicaoId)
+    const pessoaObj = pessoas.value.find((p) => p.id === pessoaId)
+    if (edObj && pessoaObj) {
+      if (!pessoaObj.paroquiasVinculadas) pessoaObj.paroquiasVinculadas = []
+      if (!pessoaObj.paroquiasVinculadas.includes(edObj.paroquiaId)) {
+        pessoaObj.paroquiasVinculadas.push(edObj.paroquiaId)
+      }
+    }
 
     const jaInscrito = inscricoesEquipe.value.find(
       (ie) => ie.edicaoId === alvoEdicaoId && ie.pessoaId === pessoaId
@@ -939,7 +1307,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     }
   }
 
-  function registrarCampista(dadosCampista) {
+function registrarCampista(dadosCampista) {
     const alvoEdicaoId = dadosCampista.edicaoId || edicaoAtiva.value?.id
     const edicaoObj = edicoes.value.find((e) => e.id === alvoEdicaoId)
     const totalEdicao = campistas.value.filter((c) => c.edicaoId === alvoEdicaoId).length
@@ -949,6 +1317,8 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       edicaoId: alvoEdicaoId,
       numeroInscricao: totalEdicao + 1,
       valorPago: 0.0,
+      usoImagemAceito: Boolean(dadosCampista.usoImagemAceito),
+      dataAceiteTermos: new Date().toISOString(),
       ...dadosCampista,
     }
     campistas.value.push(novo)
@@ -975,6 +1345,11 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     paroquiaAtivaId,
     paroquiaAtiva,
     modalidadeLogada,
+    modalidadesParoquia,
+    modalidadesParoquiaAtiva,
+    listarModalidadesDaParoquia,
+    equipesConfig,
+    equipesFrenteAtiva,
     edicoes,
     edicoesParoquiaAtiva,
     edicaoAtivaId,
@@ -982,6 +1357,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     edicaoAtivaEncerrada,
     pessoas,
     pessoasParoquiaAtiva,
+    obterHistoricoCompletoPessoa,
     inscricoesEquipe,
     campistas,
     campistasParoquiaAtiva,
@@ -992,6 +1368,12 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     resumoFinanceiro,
     resumoEquipes,
     alertasCriticos,
+    cadastrarFrenteSaas,
+    atualizarConfiguracoesEdicao,
+    salvarEquipeConfig,
+    removerEquipeConfig,
+    restaurarEquipesPadrao,
+    salvarModalidadeParoquia,
     selecionarEdicao,
     criarNovaEdicao,
     finalizarEdicao,

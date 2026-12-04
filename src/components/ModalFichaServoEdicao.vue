@@ -3,7 +3,7 @@
     :model-value="modelValue"
     max-width="760"
     scrollable
-    @update:model-value="$emit('update:modelValue',$event)"
+    @update:model-value="$emit('update:modelValue', $event)"
   >
     <v-card v-if="membro && form">
       <!-- Cabeçalho Azul Marinho -->
@@ -125,9 +125,9 @@
           </v-row>
         </v-card>
 
-        <!-- Bloco 2: Caminhada na Igreja, Talentos e Histórico -->
+        <!-- Bloco 2: Caminhada na Igreja, Talentos e Histórico Completo -->
         <div class="text-subtitle-2 font-weight-bold text-primary mb-2">
-          2. Caminhada Cristã, Talentos e Histórico de Serviço
+          2. Caminhada Cristã, Talentos e Histórico Geral na Paróquia
         </div>
         <v-card variant="outlined" class="pa-3 mb-4 bg-background">
           <v-row dense class="text-body-2">
@@ -147,11 +147,41 @@
               <strong>Talentos / Habilidades:</strong>
               {{ membro.pessoa.talentos || 'Não informado' }}
             </v-col>
-            <v-col cols="12" class="mt-1">
-              <strong>Histórico de Equipes:</strong>
+
+            <v-col cols="12" class="mt-2">
+              <strong>Acampamentos que Fez (Campista):</strong>
+              <div class="d-flex flex-wrap ga-1 mt-1">
+                <v-chip size="x-small" color="primary" variant="flat">
+                  Nível: {{ membro.pessoa.modalidadeNivelMaximo }}
+                </v-chip>
+                <v-chip
+                  v-for="cmp in historicoCompleto.comoCampista"
+                  :key="cmp.id"
+                  size="x-small"
+                  color="info"
+                  variant="tonal"
+                >
+                  {{ cmp.edicaoNome }} — {{ cmp.paroquiaNome }}
+                </v-chip>
+              </div>
+            </v-col>
+
+            <v-col cols="12" class="mt-2">
+              <strong>Todos os Acampamentos que Serviu (Todas as Paróquias):</strong>
               <div class="d-flex flex-wrap ga-1 mt-1">
                 <v-chip
-                  v-for="hist in membro.pessoa.historicoEquipes || []"
+                  v-for="srv in historicoCompleto.comoServo"
+                  :key="srv.id"
+                  size="x-small"
+                  :color="srv.outraParoquia ? 'teal-darken-1' : srv.funcao === 'COORDENADOR' ? 'primary' : 'secondary'"
+                  :variant="srv.funcao === 'COORDENADOR' ? 'flat' : 'tonal'"
+                >
+                  {{ srv.equipeNome }} • {{ srv.edicaoNome }} — {{ srv.paroquiaNome }}
+                  <span v-if="srv.funcao === 'COORDENADOR'"> (Coord)</span>
+                </v-chip>
+
+                <v-chip
+                  v-for="hist in historicoCompleto.legadoEquipes"
                   :key="hist"
                   size="x-small"
                   color="secondary"
@@ -159,8 +189,9 @@
                 >
                   {{ hist }}
                 </v-chip>
+
                 <v-chip
-                  v-if="!membro.pessoa.historicoEquipes?.length"
+                  v-if="historicoCompleto.totalComoServo === 0"
                   size="x-small"
                   color="info"
                   variant="tonal"
@@ -294,7 +325,7 @@
 
 <script setup>
 import { ref, watch, computed } from 'vue'
-import { EQUIPES_14 } from '@/domain/regrasAcampamento'
+import { useAcampamentoStore } from '@/stores/acampamentoStore'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -305,12 +336,27 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'salvar', 'cortar', 'copiar-link'])
 
+const acampaStore = useAcampamentoStore()
 const form = ref(null)
 
-const opcoesEquipe = [
+const opcoesEquipe = computed(() => [
   { codigo: null, nome: 'Sem equipe (Aguardando Divisão)' },
-  ...EQUIPES_14.map((e) => ({ codigo: e.codigo, nome: e.nome })),
-]
+  ...acampaStore.equipesFrenteAtiva.map((e) => ({ codigo: e.codigo, nome: e.nome })),
+])
+
+const historicoCompleto = computed(() => {
+  if (!props.membro?.pessoa?.id) {
+    return {
+      comoCampista: [],
+      comoServo: [],
+      legadoEquipes: [],
+      totalComoCampista: 0,
+      totalComoServo: 0,
+      totalCoordenacoes: 0,
+    }
+  }
+  return acampaStore.obterHistoricoCompletoPessoa(props.membro.pessoa.id)
+})
 
 watch(
   () => props.membro,

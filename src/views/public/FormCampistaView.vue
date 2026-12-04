@@ -151,12 +151,57 @@
           </v-col>
         </v-row>
 
-        <v-checkbox
-          v-model="form.autorizacaoAceita"
-          color="primary"
-          required
-          label="Autorizo a participação do(a) menor no acampamento e concordo com o tratamento dos dados pessoais e clínicos pela equipe de Direção e Saúde nos termos da LGPD."
-        />
+<v-card variant="outlined" class="pa-4 mb-4 bg-background">
+          <div class="text-subtitle-2 font-weight-bold text-secondary mb-2">
+            Autorizações do Responsável Legal (LGPD & Direito de Imagem)
+          </div>
+
+          <!-- Uso de Imagem do Campista (Opcional) -->
+          <v-checkbox
+            v-model="form.usoImagemAceito"
+            color="primary"
+            hide-details
+            class="mb-2"
+          >
+            <template #label>
+              <span class="text-body-2">
+                <strong>[Opcional]</strong> Autorizo o uso gratuito da imagem e voz do(a) campista em registros fotográficos
+                e vídeos pastorais da paróquia, nos termos do
+                <router-link
+                  :to="{ name: 'TermosLgpd', query: { edicaoId: edicaoAtual?.id }, hash: '#direito-imagem' }"
+                  target="_blank"
+                  class="text-primary font-weight-bold"
+                  @click.stop
+                >
+                  Termo de Direito de Imagem
+                </router-link>.
+              </span>
+            </template>
+          </v-checkbox>
+
+          <!-- Consentimento Obrigatório LGPD (Art. 14) e Participação -->
+          <v-checkbox
+            v-model="form.autorizacaoAceita"
+            color="primary"
+            required
+            hide-details
+          >
+            <template #label>
+              <span class="text-body-2">
+                <strong>[Obrigatório] *</strong> Declaro ser responsável legal pelo(a) inscrito(a), autorizo sua participação
+                e atendimento médico emergencial, e concordo com os
+                <router-link
+                  :to="{ name: 'TermosLgpd', query: { edicaoId: edicaoAtual?.id }, hash: '#politica-lgpd' }"
+                  target="_blank"
+                  class="text-primary font-weight-bold"
+                  @click.stop
+                >
+                  Termos de Uso e Política de Privacidade (LGPD)
+                </router-link>.
+              </span>
+            </template>
+          </v-checkbox>
+        </v-card>
 
         <v-btn
           type="submit"

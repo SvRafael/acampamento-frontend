@@ -12,7 +12,14 @@ const routes = [
     component: () => import('@/views/LoginView.vue'),
     meta: { publico: true },
   },
-  // Rotas públicas de inscrição (acessadas por link no WhatsApp / Instagram)
+  // Página pública de Termos LGPD e Direito de Imagem (fora do AdminLayout)
+  {
+    path: '/termos-lgpd',
+    name: 'TermosLgpd',
+    component: () => import('@/views/public/TermosLgpdView.vue'),
+    meta: { publico: true },
+  },
+  // Rotas públicas de inscrição
   {
     path: '/inscricao/campista/:edicaoId',
     name: 'InscricaoCampistaPublica',
@@ -25,7 +32,7 @@ const routes = [
     component: () => import('@/views/public/FormEquipeView.vue'),
     meta: { publico: true },
   },
-  // Área Administrativa da Direção Geral
+  // Área Administrativa da Direção Geral (usa AdminLayout)
   {
     path: '/app',
     component: () => import('@/layouts/AdminLayout.vue'),
@@ -70,6 +77,11 @@ const routes = [
         name: 'BancoServos',
         component: () => import('@/views/admin/BancoServosView.vue'),
       },
+      {
+        path: 'configuracoes',
+        name: 'Configuracoes',
+        component: () => import('@/views/admin/ConfiguracoesView.vue'),
+      },
     ],
   },
 ]
@@ -81,6 +93,11 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
+
+  // Libera imediatamente qualquer rota pública (inscrições e termos LGPD)
+  if (to.meta.publico) {
+    return next()
+  }
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return next({ name: 'Login' })

@@ -259,11 +259,12 @@ function abrirModalNovaEdicao() {
 const itensMenu = [
   { title: 'Dashboard Gerencial', icon: 'mdi-view-dashboard', to: '/app/dashboard' },
   { title: 'Equipe de Trabalho', icon: 'mdi-account-check', to: '/app/equipe-trabalho' },
-  { title: 'Divisão das 14 Equipes', icon: 'mdi-account-group', to: '/app/equipes' },
+  { title: 'Divisão de Equipe', icon: 'mdi-account-group', to: '/app/equipes' },
   { title: 'Campistas & Saúde', icon: 'mdi-account-school', to: '/app/campistas' },
   { title: 'Formações e Presença', icon: 'mdi-calendar-check', to: '/app/formacoes' },
   { title: 'Financeiro & Caixa', icon: 'mdi-cash-register', to: '/app/financeiro' },
   { title: 'Banco Único de Servos', icon: 'mdi-database-account', to: '/app/banco-servos' },
+  { title: 'Configurações', icon: 'mdi-cog', to: '/app/configuracoes' },
 ]
 
 function salvarNovaEdicao() {

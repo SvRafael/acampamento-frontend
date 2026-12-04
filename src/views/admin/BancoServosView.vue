@@ -3,10 +3,10 @@
     <v-row class="mb-4" align="center">
       <v-col cols="12" md="8">
         <h2 class="text-h5 font-weight-bold text-secondary">
-          Banco Único de Servos (Cadastro Mestre Paroquial)
+          Banco Único de Servos — {{ acampaStore.paroquiaAtiva?.nome }}
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Base compartilhada entre Mirim, FAC, JOAM, Juvenil, Sênior e Casais para reaproveitamento sem redigitação.
+          Servos vinculados a esta paróquia, exibindo o histórico unificado de todos os acampamentos feitos e servidos (inclusive em paróquias vizinhas).
         </p>
       </v-col>
 
@@ -16,19 +16,35 @@
           prepend-icon="mdi-account-plus"
           @click="abrirModalNovoServo"
         >
-          Cadastrar Novo Servo
+          Cadastrar / Vincular Servo
         </v-btn>
       </v-col>
     </v-row>
 
     <v-card class="pa-4 mb-4">
-      <v-text-field
-        v-model="busca"
-        label="Buscar por nome, CPF, talento ou modalidade concluída..."
-        prepend-inner-icon="mdi-magnify"
-        hide-details
-        clearable
-      />
+      <v-row>
+        <v-col cols="12" md="7">
+          <v-text-field
+            v-model="busca"
+            label="Buscar por nome, CPF, talento, equipe servida ou paróquia..."
+            prepend-inner-icon="mdi-magnify"
+            hide-details
+            clearable
+          />
+        </v-col>
+        <v-col cols="12" md="5">
+          <v-select
+            v-model="filtroOrigem"
+            :items="[
+              { title: 'Todos Vinculados à Paróquia', value: 'TODOS' },
+              { title: 'Já Serviram em Equipe', value: 'JA_SERVIRAM' },
+              { title: 'Ex-Campistas / 1º Servir', value: 'PRIMEIRO_SERVIR' },
+            ]"
+            label="Filtrar Histórico"
+            hide-details
+          />
+        </v-col>
+      </v-row>
     </v-card>
 
     <v-card>
@@ -36,45 +52,99 @@
         <thead>
           <tr class="bg-secondary">
             <th class="text-white">Nome / Contato</th>
-            <th class="text-white">CPF</th>
-            <th class="text-white text-center">Acamp. Mais Alto</th>
+            <th class="text-white">Acampamentos que Fez</th>
+            <th class="text-white">Histórico Unificado de Serviço (Equipes & Paróquias)</th>
             <th class="text-white">Talentos</th>
-            <th class="text-white">Histórico Equipes</th>
-            <th class="text-white text-center">Ações</th>
+            <th class="text-white text-center" style="width: 170px;">Ações</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="pessoa in pessoasFiltradas" :key="pessoa.id">
+          <tr v-if="pessoasFiltradas.length === 0">
+            <td colspan="5" class="text-center py-6 text-medium-emphasis">
+              Nenhuma pessoa encontrada no banco desta paróquia.
+            </td>
+          </tr>
+
+          <tr
+            v-for="pessoa in pessoasFiltradas"
+            :key="pessoa.id"
+            style="cursor: pointer;"
+            @click="abrirModalHistorico(pessoa)"
+          >
             <td>
               <div class="font-weight-bold text-secondary">{{ pessoa.nomeCompleto }}</div>
               <div class="text-caption text-medium-emphasis">
-                {{ pessoa.whatsapp }} • {{ pessoa.profissao || 'Profissão não inf.' }}
+                CPF: {{ pessoa.cpf }} • {{ pessoa.whatsapp }}
               </div>
             </td>
-            <td class="text-body-2">{{ pessoa.cpf }}</td>
-            <td class="text-center">
-              <v-chip size="small" color="primary" variant="flat" class="font-weight-bold">
-                {{ pessoa.modalidadeNivelMaximo }}
-              </v-chip>
+
+            <!-- Coluna 1: Acampamentos que FEZ -->
+            <td>
+              <div class="d-flex flex-wrap ga-1">
+                <v-chip size="x-small" color="primary" variant="flat" class="font-weight-bold">
+                  Nível: {{ pessoa.modalidadeNivelMaximo }}
+                </v-chip>
+
+                <v-chip
+                  v-for="cmp in pessoa.historicoCompleto.comoCampista"
+                  :key="cmp.id"
+                  size="x-small"
+                  color="info"
+                  variant="tonal"
+                  prepend-icon="mdi-account-school"
+                >
+                  {{ cmp.edicaoNome }} ({{ cmp.paroquiaNome }})
+                </v-chip>
+              </div>
             </td>
-            <td class="text-body-2">{{ pessoa.talentos || '-' }}</td>
+
+            <!-- Coluna 2: Todos os Acampamentos que SERVIU (Todas as Paróquias do CPF) -->
             <td>
               <div class="d-flex flex-wrap ga-1">
                 <v-chip
-                  v-for="h in pessoa.historicoEquipes || []"
-                  :key="h"
+                  v-for="srv in pessoa.historicoCompleto.comoServo"
+                  :key="srv.id"
+                  size="x-small"
+                  :color="srv.outraParoquia ? 'teal-darken-1' : srv.funcao === 'COORDENADOR' ? 'primary' : 'secondary'"
+                  :variant="srv.funcao === 'COORDENADOR' ? 'flat' : 'tonal'"
+                >
+                  {{ srv.equipeNome }} • {{ srv.edicaoNome }} — {{ srv.paroquiaNome }}
+                  <span v-if="srv.funcao === 'COORDENADOR'"> (Coord)</span>
+                </v-chip>
+
+                <v-chip
+                  v-for="leg in pessoa.historicoCompleto.legadoEquipes"
+                  :key="leg"
                   size="x-small"
                   color="secondary"
                   variant="outlined"
                 >
-                  {{ h }}
+                  {{ leg }}
                 </v-chip>
-                <span v-if="!pessoa.historicoEquipes?.length" class="text-caption text-medium-emphasis">
-                  Sem histórico
-                </span>
+
+                <v-chip
+                  v-if="pessoa.historicoCompleto.totalComoServo === 0"
+                  size="x-small"
+                  color="warning"
+                  variant="tonal"
+                >
+                  Ainda não serviu (1º Servir)
+                </v-chip>
               </div>
             </td>
-            <td class="text-center">
+
+            <td class="text-body-2">{{ pessoa.talentos || '-' }}</td>
+
+            <td class="text-center" @click.stop>
+              <v-btn
+                size="small"
+                variant="tonal"
+                color="secondary"
+                icon="mdi-history"
+                title="Ver histórico completo (Fez & Serviu)"
+                class="mr-1"
+                @click="abrirModalHistorico(pessoa)"
+              />
               <v-btn
                 size="small"
                 variant="tonal"
@@ -98,34 +168,257 @@
       </v-table>
     </v-card>
 
-    <!-- Modal Cadastro / Edição Mestre -->
+    <!-- Modal 1: Histórico Geral Completo (Acampamentos que Fez e Serviu) -->
+    <v-dialog v-model="dialogHistorico" max-width="820" scrollable>
+      <v-card v-if="pessoaHistorico">
+        <div class="bg-secondary pa-4 text-white d-flex justify-space-between align-center">
+          <div>
+            <div class="text-overline text-blue-lighten-3" style="line-height: 1.2;">
+              PASSAPORTE ÚNICO & HISTÓRICO DE SERVIÇO
+            </div>
+            <h3 class="text-h6 font-weight-bold">{{ pessoaHistorico.nomeCompleto }}</h3>
+            <div class="text-caption text-blue-lighten-4">
+              CPF: {{ pessoaHistorico.cpf }} • {{ pessoaHistorico.whatsapp }}
+            </div>
+          </div>
+
+          <v-btn
+            icon="mdi-close"
+            size="small"
+            variant="text"
+            color="white"
+            @click="dialogHistorico = false"
+          />
+        </div>
+
+        <v-card-text class="pa-5">
+          <!-- Resumo Numérico -->
+          <v-row class="mb-4">
+            <v-col cols="12" sm="4">
+              <v-card variant="outlined" class="pa-3 text-center bg-background">
+                <div class="text-caption font-weight-bold text-medium-emphasis">ACAMP. CONCLUÍDO</div>
+                <div class="text-h6 font-weight-bold text-primary mt-1">
+                  {{ pessoaHistorico.modalidadeNivelMaximo }}
+                </div>
+              </v-card>
+            </v-col>
+            <v-col cols="12" sm="4">
+              <v-card variant="outlined" class="pa-3 text-center bg-background">
+                <div class="text-caption font-weight-bold text-medium-emphasis">VEZES QUE SERVIU</div>
+                <div class="text-h6 font-weight-bold text-secondary mt-1">
+                  {{ historicoDetalhado.totalComoServo }}
+                </div>
+              </v-card>
+            </v-col>
+            <v-col cols="12" sm="4">
+              <v-card variant="outlined" class="pa-3 text-center bg-background">
+                <div class="text-caption font-weight-bold text-medium-emphasis">COORDENAÇÕES</div>
+                <div class="text-h6 font-weight-bold text-success mt-1">
+                  {{ historicoDetalhado.totalCoordenacoes }}
+                </div>
+              </v-card>
+            </v-col>
+          </v-row>
+
+          <!-- Seção 1: Acampamentos que FEZ (Campista) -->
+          <div class="text-subtitle-2 font-weight-bold text-primary mb-2 d-flex align-center">
+            <v-icon icon="mdi-account-school" size="18" class="mr-2" />
+            1. Acampamentos que Fez (Como Campista)
+          </div>
+
+          <v-table density="compact" class="border rounded mb-5">
+            <thead>
+              <tr class="bg-background">
+                <th>Edição / Acampamento</th>
+                <th>Paróquia</th>
+                <th>Período</th>
+                <th class="text-center">Situação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="cmp in historicoDetalhado.comoCampista" :key="cmp.id">
+                <td>
+                  <div class="font-weight-bold text-secondary">{{ cmp.edicaoNome }}</div>
+                  <div class="text-caption text-medium-emphasis">{{ cmp.modalidade }}</div>
+                </td>
+                <td class="text-body-2">{{ cmp.paroquiaNome }}</td>
+                <td class="text-caption">{{ cmp.dataInicio || '-' }}</td>
+                <td class="text-center">
+                  <v-chip
+                    size="x-small"
+                    :color="cmp.statusEdicao === 'ENCERRADO' ? 'success' : 'primary'"
+                    variant="flat"
+                  >
+                    {{ cmp.statusEdicao === 'ENCERRADO' ? 'Concluído' : 'Inscrito' }}
+                  </v-chip>
+                </td>
+              </tr>
+
+              <tr v-if="historicoDetalhado.comoCampista.length === 0">
+                <td colspan="4" class="text-body-2 py-3 px-4">
+                  <span class="text-medium-emphasis">Registro cadastrado na ficha:</span>
+                  <strong class="text-secondary ml-1">
+                    Concluiu {{ pessoaHistorico.modalidadeNivelMaximo }}
+                  </strong>
+                  <span v-if="pessoaHistorico.concluiuCasais" class="ml-1">
+                    e <strong>Acampamento de Casais</strong>
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+
+          <!-- Seção 2: Todos os Acampamentos que SERVIU -->
+          <div class="text-subtitle-2 font-weight-bold text-primary mb-2 d-flex align-center">
+            <v-icon icon="mdi-account-hard-hat" size="18" class="mr-2" />
+            2. Todos os Acampamentos em que Serviu (Todas as Paróquias)
+          </div>
+
+          <v-table density="compact" class="border rounded mb-3">
+            <thead>
+              <tr class="bg-background">
+                <th>Edição / Frente</th>
+                <th>Paróquia</th>
+                <th>Equipe</th>
+                <th class="text-center">Função</th>
+                <th class="text-center">Faltas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="historicoDetalhado.comoServo.length === 0">
+                <td colspan="5" class="text-center text-caption text-medium-emphasis py-4">
+                  Nenhuma participação registrada nas edições do sistema ainda.
+                </td>
+              </tr>
+
+              <tr v-for="srv in historicoDetalhado.comoServo" :key="srv.id">
+                <td>
+                  <div class="font-weight-bold text-secondary">{{ srv.edicaoNome }}</div>
+                  <div class="text-caption text-medium-emphasis">
+                    {{ srv.modalidade }} • {{ srv.dataInicio || '-' }}
+                  </div>
+                </td>
+                <td class="text-body-2">
+                  {{ srv.paroquiaNome }}
+                  <v-chip
+                    v-if="srv.outraParoquia"
+                    size="x-small"
+                    color="teal-darken-1"
+                    variant="tonal"
+                    class="ml-1"
+                  >
+                    Outra Paróquia
+                  </v-chip>
+                </td>
+                <td class="font-weight-medium">{{ srv.equipeNome }}</td>
+                <td class="text-center">
+                  <v-chip
+                    size="x-small"
+                    :color="srv.funcao === 'COORDENADOR' ? 'primary' : 'secondary'"
+                    :variant="srv.funcao === 'COORDENADOR' ? 'flat' : 'tonal'"
+                    class="font-weight-bold"
+                  >
+                    {{ srv.funcao === 'COORDENADOR' ? 'Coordenador' : 'Servo' }}
+                  </v-chip>
+                </td>
+                <td class="text-center">{{ srv.faltas }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+
+          <!-- Histórico Legado -->
+          <div v-if="historicoDetalhado.legadoEquipes.length > 0" class="mt-3">
+            <div class="text-caption font-weight-bold text-medium-emphasis mb-1">
+              Histórico Anterior ao Sistema:
+            </div>
+            <div class="d-flex flex-wrap ga-1">
+              <v-chip
+                v-for="leg in historicoDetalhado.legadoEquipes"
+                :key="leg"
+                size="small"
+                color="secondary"
+                variant="outlined"
+              >
+                {{ leg }}
+              </v-chip>
+            </div>
+          </div>
+        </v-card-text>
+
+        <v-divider />
+
+        <v-card-actions class="pa-3 justify-end">
+          <v-btn
+            color="primary"
+            variant="tonal"
+            prepend-icon="mdi-pencil"
+            @click="dialogHistorico = false; abrirModalEditarServo(pessoaHistorico)"
+          >
+            Editar Cadastro
+          </v-btn>
+          <v-btn variant="text" @click="dialogHistorico = false">Fechar</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <!-- Modal 2: Cadastro / Importação por CPF / Edição Mestre -->
     <v-dialog v-model="dialogServo" max-width="640">
       <v-card class="pa-4">
         <v-card-title class="text-h6 font-weight-bold text-secondary">
-          {{ formServo.id ? 'Editar Cadastro Mestre' : 'Novo Servo no Banco Único' }}
+          {{ formServo.id ? 'Editar Cadastro do Servo' : 'Cadastrar ou Vincular Servo pelo CPF' }}
         </v-card-title>
         <v-card-text class="mt-2">
+          <v-alert
+            v-if="passaporteImportado"
+            type="success"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+          >
+            Passaporte encontrado! Esta pessoa já possui cadastro em outra paróquia — os dados e o histórico dela foram carregados para vincular à <strong>{{ acampaStore.paroquiaAtiva?.nome }}</strong>.
+          </v-alert>
+
           <v-form @submit.prevent="salvarServo">
             <v-row>
-              <v-col cols="12" sm="8">
-                <v-text-field v-model="formServo.nomeCompleto" label="Nome Completo" required />
+              <v-col cols="12" sm="5">
+                <v-text-field
+                  v-model="formServo.cpf"
+                  label="CPF *"
+                  required
+                  append-inner-icon="mdi-magnify"
+                  hint="Clique na lupa para buscar CPF existente"
+                  persistent-hint
+                  @click:append-inner="verificarCpfPassaporte"
+                  @blur="verificarCpfPassaporte"
+                />
+              </v-col>
+              <v-col cols="12" sm="7">
+                <v-text-field v-model="formServo.nomeCompleto" label="Nome Completo *" required />
               </v-col>
               <v-col cols="12" sm="4">
-                <v-text-field v-model="formServo.cpf" label="CPF" required />
+                <v-select
+                  v-model="formServo.sexo"
+                  :items="[
+                    { title: 'Masculino (M)', value: 'M' },
+                    { title: 'Feminino (F)', value: 'F' },
+                  ]"
+                  label="Sexo *"
+                  required
+                />
               </v-col>
-              <v-col cols="12" sm="6">
-                <v-text-field v-model="formServo.whatsapp" label="WhatsApp" required />
+              <v-col cols="12" sm="4">
+                <v-text-field v-model="formServo.whatsapp" label="WhatsApp *" required />
               </v-col>
-              <v-col cols="12" sm="6">
+              <v-col cols="12" sm="4">
                 <v-text-field v-model="formServo.dataNascimento" label="Data Nascimento" type="date" />
               </v-col>
               <v-col cols="12" sm="6">
                 <v-select
                   v-model="formServo.modalidadeNivelMaximo"
-                  :items="LISTA_MODALIDADES"
+                  :items="acampaStore.modalidadesParoquiaAtiva"
                   item-title="label"
                   item-value="codigo"
-                  label="Acampamento Mais Alto Concluído"
+                  label="Acampamento Concluído *"
                   required
                 />
               </v-col>
@@ -141,13 +434,13 @@
               <v-col cols="12">
                 <v-text-field
                   v-model="historicoTexto"
-                  label="Equipes já servidas (separadas por vírgula, ex: 2x Anjos, 1x Cozinha)"
+                  label="Histórico anterior ao sistema (separado por vírgula)"
                 />
               </v-col>
               <v-col cols="12">
                 <v-checkbox
                   v-model="formServo.concluiuCasais"
-                  label="Já concluiu o Acampamento de Casais (libera servir em Casais)"
+                  label="Já concluiu o Acampamento de Casais"
                   color="primary"
                   hide-details
                 />
@@ -156,14 +449,14 @@
 
             <div class="d-flex justify-end ga-2 mt-4">
               <v-btn variant="text" @click="dialogServo = false">Cancelar</v-btn>
-              <v-btn type="submit" color="primary">Salvar no Banco Único</v-btn>
+              <v-btn type="submit" color="primary">Salvar e Vincular à Paróquia</v-btn>
             </div>
           </v-form>
         </v-card-text>
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="snackbar" color="primary" timeout="3000">
+    <v-snackbar v-model="snackbar" color="primary" timeout="3500">
       {{ textoSnackbar }}
     </v-snackbar>
   </div>
@@ -172,30 +465,82 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { LISTA_MODALIDADES } from '@/domain/regrasAcampamento'
 
 const acampaStore = useAcampamentoStore()
 const busca = ref('')
+const filtroOrigem = ref('TODOS')
 
 const pessoasFiltradas = computed(() => {
   const termo = (busca.value || '').toLowerCase().trim()
-  if (!termo) return acampaStore.pessoas
-  return acampaStore.pessoas.filter((p) =>
-    [p.nomeCompleto, p.cpf, p.talentos, p.modalidadeNivelMaximo].join(' ').toLowerCase().includes(termo)
-  )
+
+  return acampaStore.pessoasParoquiaAtiva.filter((p) => {
+    const jaServiu = p.historicoCompleto.totalComoServo > 0
+    if (filtroOrigem.value === 'JA_SERVIRAM' && !jaServiu) return false
+    if (filtroOrigem.value === 'PRIMEIRO_SERVIR' && jaServiu) return false
+
+    if (termo) {
+      const equipesServidasTexto = p.historicoCompleto.comoServo
+        .map((s) => `${s.equipeNome} ${s.edicaoNome} ${s.modalidade} ${s.paroquiaNome}`)
+        .join(' ')
+      const campistaTexto = p.historicoCompleto.comoCampista
+        .map((c) => `${c.edicaoNome} ${c.modalidade} ${c.paroquiaNome}`)
+        .join(' ')
+
+      const alvo = [
+        p.nomeCompleto,
+        p.cpf,
+        p.talentos,
+        p.modalidadeNivelMaximo,
+        equipesServidasTexto,
+        campistaTexto,
+        ...(p.historicoEquipes || []),
+      ]
+        .join(' ')
+        .toLowerCase()
+      if (!alvo.includes(termo)) return false
+    }
+    return true
+  })
 })
 
+// Modal Histórico Completo
+const dialogHistorico = ref(false)
+const pessoaHistorico = ref(null)
+
+const historicoDetalhado = computed(() => {
+  if (!pessoaHistorico.value) {
+    return {
+      comoCampista: [],
+      comoServo: [],
+      legadoEquipes: [],
+      totalComoCampista: 0,
+      totalComoServo: 0,
+      totalCoordenacoes: 0,
+    }
+  }
+  return acampaStore.obterHistoricoCompletoPessoa(pessoaHistorico.value.id)
+})
+
+function abrirModalHistorico(pessoa) {
+  pessoaHistorico.value = pessoa
+  dialogHistorico.value = true
+}
+
+// Modal Cadastro / Importação por CPF / Edição
 const dialogServo = ref(false)
 const formServo = ref({})
 const historicoTexto = ref('')
+const passaporteImportado = ref(false)
 
 function abrirModalNovoServo() {
+  passaporteImportado.value = false
   formServo.value = {
     nomeCompleto: '',
     cpf: '',
+    sexo: 'M',
     whatsapp: '',
     dataNascimento: '',
-    modalidadeNivelMaximo: 'FAC',
+    modalidadeNivelMaximo: acampaStore.modalidadeLogada || 'FAC',
     tipoSanguineo: '',
     talentos: '',
     concluiuCasais: false,
@@ -205,7 +550,18 @@ function abrirModalNovoServo() {
   dialogServo.value = true
 }
 
+function verificarCpfPassaporte() {
+  if (formServo.value.id || !formServo.value.cpf) return
+  const existente = acampaStore.buscarPessoaPorCpf(formServo.value.cpf)
+  if (existente) {
+    passaporteImportado.value = true
+    formServo.value = { ...existente }
+    historicoTexto.value = (existente.historicoEquipes || []).join(', ')
+  }
+}
+
 function abrirModalEditarServo(pessoa) {
+  passaporteImportado.value = false
   formServo.value = { ...pessoa }
   historicoTexto.value = (pessoa.historicoEquipes || []).join(', ')
   dialogServo.value = true
@@ -219,10 +575,11 @@ function salvarServo() {
 
   acampaStore.salvarPessoaNoBancoUnico({
     ...formServo.value,
+    paroquiaId: acampaStore.paroquiaAtivaId,
     historicoEquipes,
   })
   dialogServo.value = false
-  textoSnackbar.value = 'Cadastro mestre salvo com sucesso!'
+  textoSnackbar.value = 'Servo salvo e vinculado ao banco desta paróquia!'
   snackbar.value = true
 }
 
@@ -230,7 +587,7 @@ const snackbar = ref(false)
 const textoSnackbar = ref('')
 
 function copiarLinkAtualizacao(pessoa) {
-  const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtivaId}?cpf=${encodeURIComponent(pessoa.cpf)}`
+  const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtiva?.id}?cpf=${encodeURIComponent(pessoa.cpf)}`
   navigator.clipboard.writeText(url)
   textoSnackbar.value = `Link de atualização de ${pessoa.nomeCompleto} copiado!`
   snackbar.value = true

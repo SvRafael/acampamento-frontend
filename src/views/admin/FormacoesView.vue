@@ -148,7 +148,10 @@ const servosFiltrados = computed(() => {
 })
 
 function nomeEquipe(codigo) {
-  return EQUIPES_14.find((e) => e.codigo === codigo)?.nome || codigo || 'Sem equipe'
+  if (!codigo) return 'Aguardando divisão'
+  const custom = acampaStore.equipesFrenteAtiva.find((e) => e.codigo === codigo)
+  if (custom) return custom.nome
+  return EQUIPES_14.find((e) => e.codigo === codigo)?.nome || codigo
 }
 
 function corBotaoPresenca(status) {

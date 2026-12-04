@@ -260,15 +260,17 @@
         </v-card-subtitle>
 
         <v-card-text class="mt-3">
-          <v-autocomplete
-            v-model="novoMembro.pessoaId"
-            :items="pessoasDisponiveisParaAdicionar"
-            :item-title="(p) => `${p.nomeCompleto} (${p.cpf}) — Fez ${p.modalidadeNivelMaximo}`"
-            item-value="id"
-            label="Pesquisar Servo no Banco Geral *"
-            prepend-inner-icon="mdi-account-search"
-            class="mb-2"
-          />
+            <v-autocomplete
+                v-model="novoMembro.pessoaId"
+                :items="opcoesBancoGeral"
+                item-title="tituloAutocomplete"
+                item-value="id"
+                :item-props="(item) => ({ disabled: item.jaNaEdicao })"
+                label="Pesquisar Servo no Banco Geral *"
+                prepend-inner-icon="mdi-account-search"
+                no-data-text="Nenhum servo encontrado no Banco Geral desta paróquia"
+                class="mb-2"
+            />
 
           <div v-if="pessoaPreview" class="mb-3">
             <v-alert
@@ -464,9 +466,18 @@ const novoMembro = ref({
   qualOutroAcampamento: '',
 })
 
-const pessoasDisponiveisParaAdicionar = computed(() => {
+const opcoesBancoGeral = computed(() => {
   const idsJaNaEdicao = new Set(acampaStore.equipeEnriquecidaEdicaoAtiva.map((m) => m.pessoaId))
-  return acampaStore.pessoasParoquiaAtiva.filter((p) => !idsJaNaEdicao.has(p.id))
+  return acampaStore.pessoasParoquiaAtiva.map((p) => {
+    const jaNaEdicao = idsJaNaEdicao.has(p.id)
+    return {
+      ...p,
+      jaNaEdicao,
+      tituloAutocomplete: `${p.nomeCompleto} (${p.cpf}) — Fez ${p.modalidadeNivelMaximo}${
+        jaNaEdicao ? ' [Já está nesta edição]' : ''
+      }`,
+    }
+  })
 })
 
 const pessoaPreview = computed(
