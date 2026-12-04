@@ -14,6 +14,15 @@
 
       <v-col v-if="!acampaStore.edicaoAtivaEncerrada" cols="12" md="5" class="d-flex flex-wrap justify-md-end ga-2">
         <v-btn
+          color="secondary"
+          variant="outlined"
+          prepend-icon="mdi-qrcode"
+          @click="copiarLinkGeralPagamento"
+        >
+          Link Pagamento (Grupo)
+        </v-btn>
+
+        <v-btn
           color="primary"
           prepend-icon="mdi-account-plus"
           @click="abrirModalAdicionar"
@@ -22,6 +31,8 @@
         </v-btn>
       </v-col>
     </v-row>
+
+    
 
     <!-- Cards de Resumo da Equipe da Edição -->
     <v-row class="mb-4">
@@ -223,6 +234,17 @@
             </td>
 
             <td class="text-center" @click.stop>
+              <v-btn
+                v-if="!acampaStore.edicaoAtivaEncerrada && membro.statusPagamento !== 'PAGO'"
+                size="small"
+                color="success"
+                variant="tonal"
+                icon="mdi-cash-fast"
+                title="Copiar link individual de pagamento (WhatsApp)"
+                class="mr-1"
+                @click="copiarLinkPagamentoServo(membro.pessoa)"
+              />
+
               <v-btn
                 size="small"
                 color="primary"
@@ -556,6 +578,20 @@ function copiarLinkAtualizacao(pessoa) {
   const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtiva?.id}?cpf=${encodeURIComponent(pessoa.cpf)}`
   navigator.clipboard.writeText(url)
   textoSnackbar.value = `Link pré-preenchido de ${pessoa.nomeCompleto} copiado!`
+  snackbar.value = true
+}
+
+function copiarLinkGeralPagamento() {
+  const url = `${window.location.origin}/pagamento/${acampaStore.edicaoAtiva?.id}`
+  navigator.clipboard.writeText(url)
+  textoSnackbar.value = 'Link geral de pagamento (consulta por CPF) copiado!'
+  snackbar.value = true
+}
+
+function copiarLinkPagamentoServo(pessoa) {
+  const url = `${window.location.origin}/pagamento/${acampaStore.edicaoAtiva?.id}?cpf=${encodeURIComponent(pessoa.cpf)}`
+  navigator.clipboard.writeText(url)
+  textoSnackbar.value = `Link de pagamento de ${pessoa.nomeCompleto} copiado!`
   snackbar.value = true
 }
 </script>

@@ -4,7 +4,9 @@ import { useAuthStore } from '@/stores/authStore'
 const routes = [
   {
     path: '/',
-    redirect: '/login',
+    name: 'LandingPage',
+    component: () => import('@/views/public/LandingPageView.vue'),
+    meta: { publico: true },
   },
   {
     path: '/login',
@@ -12,14 +14,19 @@ const routes = [
     component: () => import('@/views/LoginView.vue'),
     meta: { publico: true },
   },
-  // Página pública de Termos LGPD e Direito de Imagem (fora do AdminLayout)
+  // Páginas públicas (fora do AdminLayout)
   {
     path: '/termos-lgpd',
     name: 'TermosLgpd',
     component: () => import('@/views/public/TermosLgpdView.vue'),
     meta: { publico: true },
   },
-  // Rotas públicas de inscrição
+  {
+    path: '/pagamento/:edicaoId',
+    name: 'PagamentoPublico',
+    component: () => import('@/views/public/PagamentoPublicoView.vue'),
+    meta: { publico: true },
+  },
   {
     path: '/inscricao/campista/:edicaoId',
     name: 'InscricaoCampistaPublica',
@@ -94,7 +101,6 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
 
-  // Libera imediatamente qualquer rota pública (inscrições e termos LGPD)
   if (to.meta.publico) {
     return next()
   }

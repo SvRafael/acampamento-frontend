@@ -117,7 +117,6 @@ const dadosIniciais = {
       datasFormacoes: ['1ª Formação', '2ª Formação', 'Vivência'],
     },
   ],
-  // Passaporte Único por CPF (cada paróquia só lista quem possui vínculo em paroquiasVinculadas)
   pessoas: [
     {
       id: 'srv-001',
@@ -138,6 +137,7 @@ const dadosIniciais = {
       historicoEquipes: ['2x Manutenção (anteriores)', '1x Anjos (anterior)'],
       talentos: 'Violão, Elétrica, Som',
       tokenAtualizacao: 'tok-lucas-001',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
     {
@@ -159,6 +159,7 @@ const dadosIniciais = {
       historicoEquipes: ['2x Anjos (anteriores)', '1x Saúde (anterior)'],
       talentos: 'Canto, Primeiros Socorros',
       tokenAtualizacao: 'tok-mariana-002',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
     {
@@ -180,6 +181,7 @@ const dadosIniciais = {
       historicoEquipes: [],
       talentos: 'Recreação, Esportes',
       tokenAtualizacao: 'tok-pedro-003',
+      usoImagemAceito: false,
       lgpdAceito: true,
     },
     {
@@ -201,6 +203,7 @@ const dadosIniciais = {
       historicoEquipes: ['3x Cozinha (anteriores)', '2x Pai e Mãe (anteriores)'],
       talentos: 'Culinária (Masterchef), Liderança',
       tokenAtualizacao: 'tok-carlos-004',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
     {
@@ -222,6 +225,7 @@ const dadosIniciais = {
       historicoEquipes: ['1x Logística (anterior)'],
       talentos: 'Informática, Design',
       tokenAtualizacao: 'tok-gabriel-005',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
     {
@@ -243,6 +247,7 @@ const dadosIniciais = {
       historicoEquipes: ['2x Evangelização (anteriores)', '1x Secretaria (anterior)'],
       talentos: 'Canto, Dinâmicas, Organização',
       tokenAtualizacao: 'tok-juliana-006',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
     {
@@ -264,6 +269,7 @@ const dadosIniciais = {
       historicoEquipes: ['3x Manutenção (anteriores)', '1x Logística (anterior)'],
       talentos: 'Som, Iluminação, Elétrica',
       tokenAtualizacao: 'tok-rafael-007',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
     {
@@ -285,9 +291,9 @@ const dadosIniciais = {
       historicoEquipes: [],
       talentos: 'Recreação, Comunicação',
       tokenAtualizacao: 'tok-beatriz-008',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
-    // Vinculado apenas a São Bento de Marília (não aparece na lista de Pompeia, mas pode ser puxado pelo CPF)
     {
       id: 'srv-sb-001',
       paroquiasVinculadas: ['par-saobento-marilia'],
@@ -307,6 +313,7 @@ const dadosIniciais = {
       historicoEquipes: ['3x Secretaria (anteriores)'],
       talentos: 'Gestão, Violão',
       tokenAtualizacao: 'tok-thiago-sb',
+      usoImagemAceito: true,
       lgpdAceito: true,
     },
   ],
@@ -371,7 +378,6 @@ const dadosIniciais = {
       presencas: { '1ª Formação': 'P', '2ª Formação (25/Jul)': 'F', 'Igreja Viva (01/Ago)': 'P' },
       valorPago: 75.0,
     },
-    // Histórico do 11º FAC (Encerrado - Pompeia)
     {
       id: 'ie-hist-11-1',
       edicaoId: 'ed-fac-11',
@@ -396,7 +402,6 @@ const dadosIniciais = {
       presencas: { '1ª Formação': 'P', '2ª Formação': 'P', '3ª Formação': 'P', 'Vivência': 'P' },
       valorPago: 140.0,
     },
-    // 8º JOAM (Pompeia)
     {
       id: 'ie-joam-01',
       edicaoId: 'ed-joam-08',
@@ -409,7 +414,6 @@ const dadosIniciais = {
       presencas: { '1ª Formação': 'P' },
       valorPago: 160.0,
     },
-    // São Bento (Marília) - Lucas (srv-001) também serviu lá!
     {
       id: 'ie-sb-01',
       edicaoId: 'ed-fac-sb-04',
@@ -458,6 +462,7 @@ const dadosIniciais = {
       medicamentosContinuos: [],
       responsavelNome: 'Carlos Eduardo Mendes',
       responsavelRg: '32.456.789-0',
+      usoImagemAceito: true,
       autorizacaoAceita: true,
       valorPago: 250.0,
     },
@@ -483,6 +488,7 @@ const dadosIniciais = {
       medicamentosContinuos: [{ nome: 'Aerolin Spray', manha: 'SOS', tarde: '', noite: '' }],
       responsavelNome: 'Patrícia Oliveira',
       responsavelRg: '28.901.234-5',
+      usoImagemAceito: false,
       autorizacaoAceita: true,
       valorPago: 250.0,
     },
@@ -508,6 +514,7 @@ const dadosIniciais = {
       medicamentosContinuos: [],
       responsavelNome: 'Helena Nogueira',
       responsavelRg: '25.111.222-3',
+      usoImagemAceito: true,
       autorizacaoAceita: true,
       valorPago: 250.0,
     },
@@ -544,6 +551,7 @@ const dadosIniciais = {
       valor: 485.5,
     },
   ],
+  pagamentosOnline: [],
 }
 
 export const useAcampamentoStore = defineStore('acampamento', () => {
@@ -559,6 +567,9 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
   const inscricoesEquipe = ref(salvo?.inscricoesEquipe || dadosIniciais.inscricoesEquipe)
   const campistas = ref(salvo?.campistas || dadosIniciais.campistas)
   const movimentacoes = ref(salvo?.movimentacoes || dadosIniciais.movimentacoes)
+  const pagamentosOnline = ref(salvo?.pagamentosOnline || dadosIniciais.pagamentosOnline)
+
+  let sincronizandoStorage = false
 
   watch(
     [
@@ -571,8 +582,10 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       inscricoesEquipe,
       campistas,
       movimentacoes,
+      pagamentosOnline,
     ],
     () => {
+      if (sincronizandoStorage) return
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
@@ -585,11 +598,30 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
           inscricoesEquipe: inscricoesEquipe.value,
           campistas: campistas.value,
           movimentacoes: movimentacoes.value,
+          pagamentosOnline: pagamentosOnline.value,
         })
       )
     },
     { deep: true }
   )
+
+  // Sincronização automática entre abas (ex: pagamento concluído em aba pública)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY && event.newValue) {
+        try {
+          sincronizandoStorage = true
+          const atualizado = JSON.parse(event.newValue)
+          if (atualizado.inscricoesEquipe) inscricoesEquipe.value = atualizado.inscricoesEquipe
+          if (atualizado.campistas) campistas.value = atualizado.campistas
+          if (atualizado.pagamentosOnline) pagamentosOnline.value = atualizado.pagamentosOnline
+          if (atualizado.movimentacoes) movimentacoes.value = atualizado.movimentacoes
+        } finally {
+          sincronizandoStorage = false
+        }
+      }
+    })
+  }
 
   // ==================== ISOLAMENTO POR PARÓQUIA + MODALIDADE ====================
 
@@ -672,10 +704,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     return p.cidade ? `${p.nome} (${p.cidade})` : p.nome
   }
 
-  /**
-   * Consolida TODOS os acampamentos que a pessoa FEZ (campista)
-   * e TODOS os acampamentos/equipes/cargos que ela SERVIU em QUALQUER paróquia vinculada ao seu CPF.
-   */
   function obterHistoricoCompletoPessoa(pessoaId) {
     const pessoa = pessoas.value.find((p) => p.id === pessoaId)
     if (!pessoa) {
@@ -692,7 +720,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     const cpfLimpo = (pessoa.cpf || '').replace(/\D/g, '')
     const nomeNorm = (pessoa.nomeCompleto || '').trim().toLowerCase()
 
-    // 1. Todos os acampamentos que FEZ como campista (em qualquer paróquia)
     const comoCampista = campistas.value
       .filter((c) => {
         const cpfCmp = (c.cpf || '').replace(/\D/g, '')
@@ -722,7 +749,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       })
       .sort((a, b) => (b.dataInicio || '').localeCompare(a.dataInicio || ''))
 
-    // 2. Todos os acampamentos que SERVIU nas equipes (em qualquer paróquia)
     const comoServo = inscricoesEquipe.value
       .filter((ie) => ie.pessoaId === pessoa.id)
       .map((ie) => {
@@ -762,7 +788,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       .filter(Boolean)
       .sort((a, b) => (b.dataInicio || '').localeCompare(a.dataInicio || ''))
 
-    // 3. Registros legados (anteriores ao uso do sistema)
     const legadoEquipes = [...(pessoa.historicoEquipes || [])]
     const totalCoordenacoes = comoServo.filter((s) => s.funcao === 'COORDENADOR').length
 
@@ -776,8 +801,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     }
   }
 
-  // Lista apenas pessoas que possuem vínculo com a paróquia logada (garantindo isolamento SaaS),
-  // mas carrega o histórico cruzado completo delas!
   const pessoasParoquiaAtiva = computed(() =>
     pessoas.value
       .filter((p) => {
@@ -790,7 +813,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       }))
   )
 
-  // Banco de Campistas isolado por Paróquia
   const campistasParoquiaAtiva = computed(() =>
     campistas.value
       .filter((c) => c.paroquiaId === paroquiaAtivaId.value)
@@ -1180,6 +1202,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
             historicoEquipes: [],
             talentos: '',
             tokenAtualizacao: `tok-${Date.now()}`,
+            usoImagemAceito: Boolean(cmp.usoImagemAceito),
             lgpdAceito: true,
           })
         }
@@ -1190,19 +1213,13 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     edicao.encerradoEm = new Date().toISOString()
   }
 
-  /**
-   * Busca global no Passaporte Único por CPF (para reaproveitamento entre paróquias).
-   */
   function buscarPessoaPorCpf(cpf) {
     const limpo = (cpf || '').replace(/\D/g, '')
     if (!limpo) return null
     return pessoas.value.find((p) => (p.cpf || '').replace(/\D/g, '') === limpo) || null
   }
 
-  /**
-   * Salva ou atualiza a pessoa no Passaporte Único e garante o vínculo com a paróquia solicitante.
-   */
-function salvarPessoaNoBancoUnico(dadosPessoa) {
+  function salvarPessoaNoBancoUnico(dadosPessoa) {
     const alvoParoquia = dadosPessoa.paroquiaId || paroquiaAtivaId.value
     const existente = dadosPessoa.id
       ? pessoas.value.find((p) => p.id === dadosPessoa.id)
@@ -1248,7 +1265,6 @@ function salvarPessoaNoBancoUnico(dadosPessoa) {
     const alvoEdicaoId = edicaoId || edicaoAtiva.value?.id
     if (!alvoEdicaoId) return null
 
-    // Garante o vínculo da pessoa com a paróquia dona desta edição
     const edObj = edicoes.value.find((e) => e.id === alvoEdicaoId)
     const pessoaObj = pessoas.value.find((p) => p.id === pessoaId)
     if (edObj && pessoaObj) {
@@ -1307,7 +1323,7 @@ function salvarPessoaNoBancoUnico(dadosPessoa) {
     }
   }
 
-function registrarCampista(dadosCampista) {
+  function registrarCampista(dadosCampista) {
     const alvoEdicaoId = dadosCampista.edicaoId || edicaoAtiva.value?.id
     const edicaoObj = edicoes.value.find((e) => e.id === alvoEdicaoId)
     const totalEdicao = campistas.value.filter((c) => c.edicaoId === alvoEdicaoId).length
@@ -1340,6 +1356,147 @@ function registrarCampista(dadosCampista) {
     })
   }
 
+  // ==================== PAGAMENTOS ONLINE (CHECKOUT PÚBLICO POR CPF) ====================
+
+  function mascararNomeLgpd(nomeCompleto) {
+    if (!nomeCompleto) return ''
+    return nomeCompleto
+      .trim()
+      .split(/\s+/)
+      .map((parte, idx) => {
+        if (idx === 0 || parte.length <= 2) return parte
+        return parte[0] + '*'.repeat(Math.min(parte.length - 1, 5))
+      })
+      .join(' ')
+  }
+
+  function consultarInscricaoParaPagamento(edicaoId, cpf) {
+    const edicao = edicoes.value.find((e) => e.id === edicaoId)
+    const cpfLimpo = (cpf || '').replace(/\D/g, '')
+    if (!edicao || cpfLimpo.length < 11) return []
+
+    const resultados = []
+
+    // 1. Verifica inscrição na Equipe de Trabalho
+    const pessoa = pessoas.value.find((p) => (p.cpf || '').replace(/\D/g, '') === cpfLimpo)
+    if (pessoa) {
+      const inscEquipe = inscricoesEquipe.value.find(
+        (ie) => ie.edicaoId === edicao.id && ie.pessoaId === pessoa.id
+      )
+      if (inscEquipe) {
+        const valorTotal = Number(edicao.taxaEquipe || 0)
+        const valorPago = Number(inscEquipe.valorPago || 0)
+        const eqObj = equipesConfig.value.find(
+          (eq) =>
+            eq.paroquiaId === edicao.paroquiaId &&
+            eq.modalidade === edicao.modalidade &&
+            eq.codigo === inscEquipe.equipeAlocada
+        )
+        const eqPadrao = EQUIPES_PADRAO_14.find((eq) => eq.codigo === inscEquipe.equipeAlocada)
+
+        resultados.push({
+          registroId: inscEquipe.id,
+          tipoInscricao: 'EQUIPE',
+          rotuloTipo: 'Equipe de Trabalho',
+          detalheEquipe: eqObj?.nome || eqPadrao?.nome || 'Aguardando divisão de equipe',
+          nomeMascarado: mascararNomeLgpd(pessoa.nomeCompleto),
+          cpf: pessoa.cpf,
+          valorTotal,
+          valorPago,
+          saldoRestante: Math.max(0, Number((valorTotal - valorPago).toFixed(2))),
+          statusPagamento:
+            valorPago >= valorTotal ? 'PAGO' : valorPago > 0 ? 'PARCIAL' : 'PENDENTE',
+        })
+      }
+    }
+
+    // 2. Verifica inscrição como Campista
+    const inscCampista = campistas.value.find(
+      (c) => c.edicaoId === edicao.id && (c.cpf || '').replace(/\D/g, '') === cpfLimpo
+    )
+    if (inscCampista) {
+      const valorTotal = Number(edicao.taxaCampista || 0)
+      const valorPago = Number(inscCampista.valorPago || 0)
+      resultados.push({
+        registroId: inscCampista.id,
+        tipoInscricao: 'CAMPISTA',
+        rotuloTipo: `Campista (Inscrição #${inscCampista.numeroInscricao})`,
+        detalheEquipe: 'Participante / Campista',
+        nomeMascarado: mascararNomeLgpd(inscCampista.nomeCompleto),
+        cpf: inscCampista.cpf,
+        valorTotal,
+        valorPago,
+        saldoRestante: Math.max(0, Number((valorTotal - valorPago).toFixed(2))),
+        statusPagamento:
+          valorPago >= valorTotal ? 'PAGO' : valorPago > 0 ? 'PARCIAL' : 'PENDENTE',
+      })
+    }
+
+    return resultados
+  }
+
+  function registrarPagamentoOnline({
+    edicaoId,
+    tipoInscricao,
+    registroId,
+    valorLiquidoPago,
+    valorCobradoTotal,
+    formaPagamento,
+    parcelas = 1,
+  }) {
+    const edicao = edicoes.value.find((e) => e.id === edicaoId)
+    if (!edicao) return null
+
+    const valorAdd = Number(valorLiquidoPago || 0)
+    if (valorAdd <= 0) return null
+
+    let novoValorPago = 0
+    let valorTotalTaxa = 0
+
+    if (tipoInscricao === 'EQUIPE') {
+      const item = inscricoesEquipe.value.find((ie) => ie.id === registroId)
+      if (!item) return null
+      valorTotalTaxa = Number(edicao.taxaEquipe || 0)
+      item.valorPago = Math.min(
+        valorTotalTaxa,
+        Number((Number(item.valorPago || 0) + valorAdd).toFixed(2))
+      )
+      novoValorPago = item.valorPago
+    } else {
+      const cmp = campistas.value.find((c) => c.id === registroId)
+      if (!cmp) return null
+      valorTotalTaxa = Number(edicao.taxaCampista || 0)
+      cmp.valorPago = Math.min(
+        valorTotalTaxa,
+        Number((Number(cmp.valorPago || 0) + valorAdd).toFixed(2))
+      )
+      novoValorPago = cmp.valorPago
+    }
+
+    const saldoRestante = Math.max(0, Number((valorTotalTaxa - novoValorPago).toFixed(2)))
+    const statusAtualizado =
+      novoValorPago >= valorTotalTaxa ? 'PAGO' : novoValorPago > 0 ? 'PARCIAL' : 'PENDENTE'
+
+    const comprovante = {
+      id: `pgto-${Date.now()}`,
+      protocolo: `NSU-${Date.now().toString().slice(-8)}`,
+      edicaoId: edicao.id,
+      tipoInscricao,
+      registroId,
+      dataHora: new Date().toISOString(),
+      valorLiquidoPago: valorAdd,
+      valorCobradoTotal: Number(valorCobradoTotal || valorAdd),
+      formaPagamento,
+      parcelas,
+      novoValorPago,
+      saldoRestante,
+      statusAtualizado,
+    }
+
+    pagamentosOnline.value.unshift(comprovante)
+    return comprovante
+  }
+
   return {
     paroquias,
     paroquiaAtivaId,
@@ -1362,6 +1519,7 @@ function registrarCampista(dadosCampista) {
     campistas,
     campistasParoquiaAtiva,
     movimentacoes,
+    pagamentosOnline,
     equipeEnriquecidaEdicaoAtiva,
     campistasEdicaoAtiva,
     movimentacoesEdicaoAtiva,
@@ -1386,5 +1544,7 @@ function registrarCampista(dadosCampista) {
     registrarCampista,
     atualizarPagamentoCampista,
     adicionarMovimentacaoFinanceira,
+    consultarInscricaoParaPagamento,
+    registrarPagamentoOnline,
   }
 })

@@ -188,8 +188,8 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
 
@@ -206,6 +206,14 @@ const modalidadeSelecionada = ref('FAC')
 const email = ref('acampamentofac@gmail.com')
 const senha = ref('12345678')
 const mostrarSenha = ref(false)
+
+const route = useRoute()
+
+onMounted(() => {
+  if (route.query.modo === 'onboarding') {
+    modoAcesso.value = 'ONBOARDING'
+  }
+})
 
 const modalidadesDaParoquiaLogin = computed(() =>
   acampaStore.listarModalidadesDaParoquia(paroquiaSelecionada.value)
