@@ -633,7 +633,7 @@
                 :variant="plano.destaque ? 'flat' : 'outlined'"
                 block
                 size="large"
-                :to="{ name: 'Login', query: { modo: 'onboarding' } }"
+                :to="{ name: 'Login', query: { modo: 'onboarding', plano: plano.codigo } }"
               >
                 {{ plano.cta }}
               </v-btn>
@@ -793,6 +793,7 @@ const passos = [
 
 const planos = [
   {
+    codigo: 'FRENTE_UNICA',
     nome: 'Frente Única',
     subtitulo: 'Ideal para a direção de 1 acampamento específico (ex.: apenas FAC ou JOAM).',
     precoMensal: 'R$ 99',
@@ -809,6 +810,7 @@ const planos = [
     ],
   },
   {
+    codigo: 'PAROQUIA_COMPLETA',
     nome: 'Paróquia Completa',
     subtitulo: 'Para paróquias com várias frentes (Mirim, FAC, JOAM, Sênior, Casais).',
     precoMensal: 'R$ 229',
@@ -825,6 +827,7 @@ const planos = [
     ],
   },
   {
+    codigo: 'REDE_FORANIA',
     nome: 'Rede / Forania',
     subtitulo: 'Para santuários, múltiplas paróquias ou coordenações diocesanas.',
     precoMensal: 'R$ 449',

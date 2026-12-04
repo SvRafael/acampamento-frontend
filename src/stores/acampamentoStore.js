@@ -7,7 +7,7 @@ import {
 } from '@/domain/regrasAcampamento'
 import { useAuthStore } from '@/stores/authStore'
 
-const STORAGE_KEY = 'acampamento_saas_v7'
+const STORAGE_KEY = 'acampamento_saas_v8'
 
 const dadosIniciais = {
   paroquias: [
@@ -16,17 +16,28 @@ const dadosIniciais = {
       nome: 'Paróquia Nossa Senhora do Rosário',
       cidade: 'Pompeia/SP',
       diocese: 'Diocese de Marília',
+      plano: 'PAROQUIA_COMPLETA',
+      limiteFrentes: null,
     },
     {
       id: 'par-saobento-marilia',
       nome: 'Paróquia São Bento',
       cidade: 'Marília/SP',
       diocese: 'Diocese de Marília',
+      plano: 'FRENTE_UNICA',
+      limiteFrentes: 1,
     },
   ],
   modalidadesParoquia: [
     ...MODALIDADES_PADRAO.map((m) => ({ ...m, paroquiaId: 'par-rosario-pompeia' })),
-    ...MODALIDADES_PADRAO.map((m) => ({ ...m, paroquiaId: 'par-saobento-marilia' })),
+    // São Bento começa apenas com FAC (1/1 no plano Frente Única) para testar o upgrade
+    {
+      codigo: 'FAC',
+      label: 'FAC (Formação de Adolescentes Cristãos)',
+      requisitoCodigo: null,
+      descricao: 'Entrada livre para adolescentes',
+      paroquiaId: 'par-saobento-marilia',
+    },
   ],
   equipesConfig: [
     ...EQUIPES_PADRAO_14.map((e, idx) => ({
@@ -605,7 +616,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     { deep: true }
   )
 
-  // Sincronização automática entre abas (ex: pagamento concluído em aba pública)
   if (typeof window !== 'undefined') {
     window.addEventListener('storage', (event) => {
       if (event.key === STORAGE_KEY && event.newValue) {
@@ -623,7 +633,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     })
   }
 
-  // ==================== ISOLAMENTO POR PARÓQUIA + MODALIDADE ====================
+  // ==================== ISOLAMENTO POR PARÓQUIA + MODALIDADE + PLANO SAAS ====================
 
   const paroquiaAtivaId = computed(() => authStore.paroquiaId || 'par-rosario-pompeia')
   const modalidadeLogada = computed(() => authStore.modalidadeAtiva || 'FAC')
@@ -640,6 +650,27 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
   const modalidadesParoquiaAtiva = computed(() =>
     listarModalidadesDaParoquia(paroquiaAtivaId.value)
   )
+
+  const planoParoquiaAtiva = computed(() => {
+    const p = paroquiaAtiva.value
+    const planoCodigo = p?.plano || 'PAROQUIA_COMPLETA'
+    const limite = planoCodigo === 'FRENTE_UNICA' ? (p?.limiteFrentes ?? 1) : null
+    const usadas = modalidadesParoquiaAtiva.value.length
+
+    const nomesPlanos = {
+      FRENTE_UNICA: 'Frente Única',
+      PAROQUIA_COMPLETA: 'Paróquia Completa',
+      REDE_FORANIA: 'Rede / Forania',
+    }
+
+    return {
+      codigo: planoCodigo,
+      nome: nomesPlanos[planoCodigo] || 'Paróquia Completa',
+      limiteFrentes: limite,
+      frentesUsadas: usadas,
+      podeAdicionarNovaFrente: limite === null || usadas < limite,
+    }
+  })
 
   const equipesFrenteAtiva = computed(() => {
     return equipesConfig.value
@@ -992,7 +1023,16 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     return lista
   })
 
-  // ==================== ONBOARDING SAAS & CONFIGURAÇÕES ====================
+  // ==================== ONBOARDING SAAS, PLANOS & CONFIGURAÇÕES ====================
+
+  function fazerUpgradePlanoParoquia(novoPlano = 'PAROQUIA_COMPLETA', paroquiaEspecificaId = null) {
+    const alvoId = paroquiaEspecificaId || paroquiaAtivaId.value
+    const p = paroquias.value.find((item) => item.id === alvoId)
+    if (!p) return
+    p.plano = novoPlano
+    p.limiteFrentes = novoPlano === 'FRENTE_UNICA' ? 1 : null
+    p.atualizadoPlanoEm = new Date().toISOString()
+  }
 
   function cadastrarFrenteSaas({
     paroquiaIdExistente,
@@ -1001,6 +1041,8 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     nomeFrente,
     requisitoCodigo = null,
     descricaoFrente = '',
+    planoSelecionado = 'PAROQUIA_COMPLETA',
+    confirmarUpgradeSeNecessario = false,
   }) {
     let alvoParoquiaId = paroquiaIdExistente
     let alvoParoquiaObj = paroquias.value.find((p) => p.id === alvoParoquiaId)
@@ -1012,8 +1054,19 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
         nome: novaParoquiaNome.trim(),
         cidade: novaParoquiaCidade.trim(),
         diocese: '',
+        plano: planoSelecionado,
+        limiteFrentes: planoSelecionado === 'FRENTE_UNICA' ? 1 : null,
       }
       paroquias.value.push(alvoParoquiaObj)
+    } else if (alvoParoquiaObj) {
+      const frentesAtuais = listarModalidadesDaParoquia(alvoParoquiaId)
+      const planoAtual = alvoParoquiaObj.plano || 'PAROQUIA_COMPLETA'
+      if (planoAtual === 'FRENTE_UNICA' && frentesAtuais.length >= 1) {
+        if (!confirmarUpgradeSeNecessario) {
+          return { erroLimitePlano: true, paroquiaObj: alvoParoquiaObj }
+        }
+        fazerUpgradePlanoParoquia('PAROQUIA_COMPLETA', alvoParoquiaId)
+      }
     }
 
     const slug = (nomeFrente || 'FRENTE')
@@ -1123,6 +1176,11 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       existente.requisitoCodigo = requisitoCodigo || null
       existente.descricao = descricao
       return existente
+    }
+
+    // Bloqueia criação de 2ª frente se a paróquia estiver no plano Frente Única
+    if (!planoParoquiaAtiva.value.podeAdicionarNovaFrente) {
+      return { erroLimitePlano: true }
     }
 
     const nova = {
@@ -1377,7 +1435,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
 
     const resultados = []
 
-    // 1. Verifica inscrição na Equipe de Trabalho
     const pessoa = pessoas.value.find((p) => (p.cpf || '').replace(/\D/g, '') === cpfLimpo)
     if (pessoa) {
       const inscEquipe = inscricoesEquipe.value.find(
@@ -1410,7 +1467,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
       }
     }
 
-    // 2. Verifica inscrição como Campista
     const inscCampista = campistas.value.find(
       (c) => c.edicaoId === edicao.id && (c.cpf || '').replace(/\D/g, '') === cpfLimpo
     )
@@ -1501,6 +1557,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     paroquias,
     paroquiaAtivaId,
     paroquiaAtiva,
+    planoParoquiaAtiva,
     modalidadeLogada,
     modalidadesParoquia,
     modalidadesParoquiaAtiva,
@@ -1526,6 +1583,7 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     resumoFinanceiro,
     resumoEquipes,
     alertasCriticos,
+    fazerUpgradePlanoParoquia,
     cadastrarFrenteSaas,
     atualizarConfiguracoesEdicao,
     salvarEquipeConfig,

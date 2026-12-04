@@ -2,18 +2,32 @@
   <div>
     <!-- Cabeçalho -->
     <v-row class="mb-4" align="center">
-      <v-col cols="12">
+      <v-col cols="12" md="8">
         <h2 class="text-h5 font-weight-bold text-secondary">
           Configurações — {{ acampaStore.paroquiaAtiva?.nome }} ({{ acampaStore.modalidadeLogada }})
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Personalize as regras da sua edição, equipes de trabalho, datas de formação, limite de faltas e pré-requisitos da sua frente.
+          Personalize as regras da sua edição, equipes de trabalho, datas de formação, frentes da paróquia e assinatura SaaS.
         </p>
+      </v-col>
+
+      <v-col cols="12" md="4" class="d-flex justify-md-end">
+        <v-chip
+          :color="acampaStore.planoParoquiaAtiva.codigo === 'FRENTE_UNICA' ? 'warning' : 'success'"
+          variant="flat"
+          size="large"
+          prepend-icon="mdi-crown"
+          class="font-weight-bold"
+          style="cursor: pointer;"
+          @click="abaAtiva = 'assinatura'"
+        >
+          Plano {{ acampaStore.planoParoquiaAtiva.nome }}
+        </v-chip>
       </v-col>
     </v-row>
 
     <v-card>
-      <v-tabs v-model="abaAtiva" bg-color="secondary" color="white" slider-color="blue-lighten-2">
+      <v-tabs v-model="abaAtiva" bg-color="secondary" color="white" slider-color="blue-lighten-2" show-arrows>
         <v-tab value="edicao" prepend-icon="mdi-tune">
           Edição, Taxas & Formações
         </v-tab>
@@ -22,6 +36,9 @@
         </v-tab>
         <v-tab value="modalidades" prepend-icon="mdi-tent">
           Frentes da Paróquia ({{ acampaStore.modalidadesParoquiaAtiva.length }})
+        </v-tab>
+        <v-tab value="assinatura" prepend-icon="mdi-crown-outline">
+          Plano & Assinatura SaaS
         </v-tab>
       </v-tabs>
 
@@ -286,23 +303,47 @@
 
         <!-- ==================== ABA 3: FRENTES / MODALIDADES DA PARÓQUIA ==================== -->
         <v-window-item value="modalidades">
+          <!-- Banner de Status do Plano na Aba Frentes -->
+          <v-alert
+            v-if="acampaStore.planoParoquiaAtiva.codigo === 'FRENTE_UNICA'"
+            type="warning"
+            variant="tonal"
+            class="mb-4"
+          >
+            <div class="d-flex flex-wrap justify-space-between align-center ga-2">
+              <div>
+                <strong>Plano Frente Única ({{ acampaStore.planoParoquiaAtiva.frentesUsadas }}/1 frente ativa):</strong>
+                Para liberar as demais frentes da paróquia (JOAM, Juvenil, Sênior, Casais) com Passaporte Único compartilhado, faça o upgrade para <strong>Paróquia Completa</strong>.
+              </div>
+              <v-btn
+                color="primary"
+                size="small"
+                variant="flat"
+                prepend-icon="mdi-arrow-up-bold-circle"
+                @click="dialogUpgrade = true"
+              >
+                Fazer Upgrade da Paróquia
+              </v-btn>
+            </div>
+          </v-alert>
+
           <div class="d-flex flex-wrap justify-space-between align-center ga-2 mb-4">
             <div>
               <div class="text-subtitle-1 font-weight-bold text-secondary">
                 Frentes de Acampamento — {{ acampaStore.paroquiaAtiva?.nome }}
               </div>
               <p class="text-caption text-medium-emphasis">
-                Você pode configurar o pré-requisito da sua frente ou cadastrar uma nova frente que ainda não exista na paróquia. Frentes de outras direções ficam protegidas contra edição ou exclusão.
+                Configure o pré-requisito da sua frente ou libere novas frentes para outras direções da paróquia.
               </p>
             </div>
 
             <v-btn
-              color="primary"
+              :color="acampaStore.planoParoquiaAtiva.podeAdicionarNovaFrente ? 'primary' : 'warning'"
               size="small"
-              prepend-icon="mdi-plus"
-              @click="abrirModalModalidade()"
+              :prepend-icon="acampaStore.planoParoquiaAtiva.podeAdicionarNovaFrente ? 'mdi-plus' : 'mdi-lock-open-variant'"
+              @click="tentarCadastrarNovaFrente"
             >
-              Cadastrar Nova Frente
+              {{ acampaStore.planoParoquiaAtiva.podeAdicionarNovaFrente ? 'Cadastrar Nova Frente' : 'Liberar Mais Frentes (Upgrade)' }}
             </v-btn>
           </div>
 
@@ -366,8 +407,147 @@
             </tbody>
           </v-table>
         </v-window-item>
+
+        <!-- ==================== ABA 4: PLANO & ASSINATURA SAAS ==================== -->
+        <v-window-item value="assinatura">
+          <v-row>
+            <v-col cols="12" md="5">
+              <v-card variant="outlined" class="pa-5 bg-background h-100">
+                <div class="text-overline font-weight-bold text-primary">ASSINATURA ATUAL</div>
+                <h3 class="text-h5 font-weight-bold text-secondary mb-2">
+                  Plano {{ acampaStore.planoParoquiaAtiva.nome }}
+                </h3>
+                <p class="text-body-2 text-medium-emphasis mb-4">
+                  Paróquia vinculada: <strong>{{ acampaStore.paroquiaAtiva?.nome }}</strong>
+                </p>
+
+                <v-divider class="my-3" />
+
+                <div class="d-flex justify-space-between text-body-2 mb-2">
+                  <span>Frentes cadastradas:</span>
+                  <strong>
+                    {{ acampaStore.planoParoquiaAtiva.frentesUsadas }}
+                    <span v-if="acampaStore.planoParoquiaAtiva.limiteFrentes">
+                      de {{ acampaStore.planoParoquiaAtiva.limiteFrentes }}
+                    </span>
+                    <span v-else>(Ilimitadas)</span>
+                  </strong>
+                </div>
+
+                <div class="d-flex justify-space-between text-body-2 mb-4">
+                  <span>Passaporte Único por CPF:</span>
+                  <strong class="text-success">Ativo</strong>
+                </div>
+
+                <v-btn
+                  v-if="acampaStore.planoParoquiaAtiva.codigo === 'FRENTE_UNICA'"
+                  color="primary"
+                  block
+                  size="large"
+                  prepend-icon="mdi-rocket-launch"
+                  @click="dialogUpgrade = true"
+                >
+                  Fazer Upgrade para Paróquia Completa
+                </v-btn>
+                <v-alert v-else type="success" variant="tonal" density="compact">
+                  Sua paróquia já possui acesso ilimitado para todas as frentes!
+                </v-alert>
+              </v-card>
+            </v-col>
+
+            <v-col cols="12" md="7">
+              <v-card variant="outlined" class="pa-5 h-100">
+                <div class="text-subtitle-1 font-weight-bold text-secondary mb-2">
+                  Como funciona o upgrade da Frente para a Paróquia?
+                </div>
+                <ul class="text-body-2 text-medium-emphasis pl-5 mb-4">
+                  <li class="mb-2">
+                    <strong>Zero perda de dados:</strong> Todos os campistas e servos já cadastrados pela direção do {{ acampaStore.modalidadeLogada }} permanecem salvos e passam a alimentar o Banco Único da paróquia.
+                  </li>
+                  <li class="mb-2">
+                    <strong>Acessos independentes:</strong> Cada frente ganha seu próprio login e senha (ex.: <em>JOAM</em>, <em>Mirim</em>, <em>Sênior</em>, <em>Casais</em>), mantendo o isolamento financeiro e de equipes.
+                  </li>
+                  <li>
+                    <strong>Cobrança proporcional:</strong> No upgrade no meio do ciclo, cobra-se apenas a diferença proporcional dos dias restantes.
+                  </li>
+                </ul>
+              </v-card>
+            </v-col>
+          </v-row>
+        </v-window-item>
       </v-window>
     </v-card>
+
+    <!-- Modal: Upgrade de Plano SaaS -->
+    <v-dialog v-model="dialogUpgrade" max-width="640">
+      <v-card class="overflow-hidden">
+        <div class="bg-secondary pa-5 text-white">
+          <div class="text-overline text-blue-lighten-3">UPGRADE DE ASSINATURA • PARÓQUIA</div>
+          <h3 class="text-h6 font-weight-bold">
+            Liberar Todas as Frentes para {{ acampaStore.paroquiaAtiva?.nome }}
+          </h3>
+        </div>
+
+        <v-card-text class="pa-5">
+          <v-alert type="info" variant="tonal" density="compact" class="mb-4 text-body-2">
+            Sua paróquia está atualmente no plano <strong>Frente Única (1/1 frente)</strong>. Ao migrar para <strong>Paróquia Completa</strong>, todo o histórico já construído pelo <strong>{{ acampaStore.modalidadeLogada }}</strong> é preservado e compartilhado com as demais coordenações.
+          </v-alert>
+
+          <v-row>
+            <v-col cols="12" sm="6">
+              <v-card
+                variant="outlined"
+                class="pa-4 h-100"
+                :style="planoAlvoUpgrade === 'PAROQUIA_COMPLETA' ? 'border: 2px solid #1E3A8A;' : ''"
+                style="cursor: pointer;"
+                @click="planoAlvoUpgrade = 'PAROQUIA_COMPLETA'"
+              >
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <strong class="text-secondary">Paróquia Completa</strong>
+                  <v-chip size="x-small" color="primary" variant="flat">Recomendado</v-chip>
+                </div>
+                <div class="text-h6 font-weight-bold text-primary mb-2">R$ 189/mês <span class="text-caption">(anual)</span></div>
+                <div class="text-caption text-medium-emphasis">
+                  Frentes ilimitadas na paróquia, Passaporte Único por CPF e histórico cruzado entre todas as direções.
+                </div>
+              </v-card>
+            </v-col>
+
+            <v-col cols="12" sm="6">
+              <v-card
+                variant="outlined"
+                class="pa-4 h-100"
+                :style="planoAlvoUpgrade === 'REDE_FORANIA' ? 'border: 2px solid #1E3A8A;' : ''"
+                style="cursor: pointer;"
+                @click="planoAlvoUpgrade = 'REDE_FORANIA'"
+              >
+                <div class="d-flex justify-space-between align-center mb-1">
+                  <strong class="text-secondary">Rede / Forania</strong>
+                </div>
+                <div class="text-h6 font-weight-bold text-primary mb-2">R$ 379/mês <span class="text-caption">(anual)</span></div>
+                <div class="text-caption text-medium-emphasis">
+                  Múltiplas paróquias/capelas, importação assistida de planilhas antigas e suporte dedicado.
+                </div>
+              </v-card>
+            </v-col>
+          </v-row>
+        </v-card-text>
+
+        <v-divider />
+
+        <v-card-actions class="pa-4 justify-end">
+          <v-btn variant="text" @click="dialogUpgrade = false">Cancelar</v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            prepend-icon="mdi-check-decagram"
+            @click="confirmarUpgradePlano"
+          >
+            Confirmar Upgrade Agora
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
 
     <!-- Modal: Criar / Editar Equipe -->
     <v-dialog v-model="dialogEquipe" max-width="460">
@@ -456,6 +636,25 @@ const acampaStore = useAcampamentoStore()
 const abaAtiva = ref('edicao')
 const snackbar = ref(false)
 const textoSnackbar = ref('')
+
+// ==================== UPGRADE DE PLANO SAAS ====================
+const dialogUpgrade = ref(false)
+const planoAlvoUpgrade = ref('PAROQUIA_COMPLETA')
+
+function confirmarUpgradePlano() {
+  acampaStore.fazerUpgradePlanoParoquia(planoAlvoUpgrade.value)
+  dialogUpgrade.value = false
+  textoSnackbar.value = `Upgrade concluído! Plano ${acampaStore.planoParoquiaAtiva.nome} ativo com frentes ilimitadas.`
+  snackbar.value = true
+}
+
+function tentarCadastrarNovaFrente() {
+  if (!acampaStore.planoParoquiaAtiva.podeAdicionarNovaFrente) {
+    dialogUpgrade.value = true
+    return
+  }
+  abrirModalModalidade()
+}
 
 // ==================== ABA 1: EDIÇÃO & FORMAÇÕES ====================
 const formEdicao = ref({
@@ -621,8 +820,12 @@ function abrirModalModalidade(mod = null) {
 }
 
 function salvarModalidade() {
-  acampaStore.salvarModalidadeParoquia(formModalidade.value)
+  const res = acampaStore.salvarModalidadeParoquia(formModalidade.value)
   dialogModalidade.value = false
+  if (res?.erroLimitePlano) {
+    dialogUpgrade.value = true
+    return
+  }
   textoSnackbar.value = editandoModalidade.value
     ? 'Regras da sua frente atualizadas!'
     : 'Nova frente cadastrada! Já está disponível na tela de Login para a direção dela.'
