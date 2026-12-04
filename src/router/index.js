@@ -25,7 +25,7 @@ const routes = [
     component: () => import('@/views/public/FormEquipeView.vue'),
     meta: { publico: true },
   },
-  // Área Administrativa Protegida
+  // Área Administrativa da Direção Geral
   {
     path: '/app',
     component: () => import('@/layouts/AdminLayout.vue'),
@@ -39,43 +39,36 @@ const routes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/admin/DashboardView.vue'),
-        meta: { perfis: ['DIRECAO', 'COORDENACAO', 'SAUDE'] },
-      },
-      {
-        path: 'equipes',
-        name: 'DivisaoEquipes',
-        component: () => import('@/views/admin/DivisaoEquipesView.vue'),
-        meta: { perfis: ['DIRECAO', 'COORDENACAO'] },
       },
       {
         path: 'equipe-trabalho',
         name: 'EquipeTrabalho',
         component: () => import('@/views/admin/EquipeTrabalhoView.vue'),
-        meta: { perfis: ['DIRECAO', 'COORDENACAO'] },
+      },
+      {
+        path: 'equipes',
+        name: 'DivisaoEquipes',
+        component: () => import('@/views/admin/DivisaoEquipesView.vue'),
       },
       {
         path: 'campistas',
         name: 'Campistas',
         component: () => import('@/views/admin/CampistasView.vue'),
-        meta: { perfis: ['DIRECAO', 'SAUDE', 'COORDENACAO'] },
       },
       {
         path: 'formacoes',
         name: 'FormacoesPresenca',
         component: () => import('@/views/admin/FormacoesView.vue'),
-        meta: { perfis: ['DIRECAO', 'COORDENACAO'] },
       },
       {
         path: 'financeiro',
         name: 'Financeiro',
         component: () => import('@/views/admin/FinanceiroView.vue'),
-        meta: { perfis: ['DIRECAO'] }, // Restrito apenas à Direção
       },
       {
         path: 'banco-servos',
         name: 'BancoServos',
         component: () => import('@/views/admin/BancoServosView.vue'),
-        meta: { perfis: ['DIRECAO'] }, // Restrito apenas à Direção
       },
     ],
   },
@@ -94,11 +87,6 @@ router.beforeEach((to, from, next) => {
   }
 
   if (to.name === 'Login' && authStore.isAuthenticated) {
-    return next({ name: 'Dashboard' })
-  }
-
-  const perfisPermitidos = to.meta.perfis
-  if (perfisPermitidos && !perfisPermitidos.includes(authStore.usuario?.perfil)) {
     return next({ name: 'Dashboard' })
   }
 

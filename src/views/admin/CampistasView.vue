@@ -3,21 +3,34 @@
     <v-row class="mb-4" align="center">
       <v-col cols="12" md="7">
         <h2 class="text-h5 font-weight-bold text-secondary">
-          Campistas & Ficha Médica — {{ acampaStore.edicaoAtiva?.nome }}
+          Campistas & Ficha Médica — {{ escopoVisualizacao === 'EDICAO' ? acampaStore.edicaoAtiva?.nome : acampaStore.paroquiaAtiva?.nome }}
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Taxa da edição: <strong>R$ {{ acampaStore.edicaoAtiva?.taxaCampista?.toFixed(2) }}</strong> •
-          Total: <strong>{{ acampaStore.campistasEdicaoAtiva.length }} inscritos</strong>
+          Taxa da edição atual: <strong>R$ {{ acampaStore.edicaoAtiva?.taxaCampista?.toFixed(2) }}</strong> •
+          Exibindo: <strong>{{ campistasFiltrados.length }} campista(s)</strong>
         </p>
       </v-col>
 
-      <v-col cols="12" md="5" class="d-flex justify-md-end">
+      <v-col cols="12" md="5" class="d-flex flex-wrap justify-md-end ga-2">
+        <v-btn-toggle
+          v-model="escopoVisualizacao"
+          color="primary"
+          mandatory
+          divided
+          density="compact"
+          class="border"
+        >
+          <v-btn value="EDICAO">Edição Atual</v-btn>
+          <v-btn value="PAROQUIA">Banco da Paróquia</v-btn>
+        </v-btn-toggle>
+
         <v-btn
+          v-if="!acampaStore.edicaoAtivaEncerrada"
           color="primary"
           prepend-icon="mdi-content-copy"
           @click="copiarLinkCampista"
         >
-          Copiar Link de Inscrição
+          Link Ficha
         </v-btn>
       </v-col>
     </v-row>
@@ -63,16 +76,17 @@
           <tr class="bg-secondary">
             <th class="text-white">Nº</th>
             <th class="text-white">Campista</th>
+            <th v-if="escopoVisualizacao === 'PAROQUIA'" class="text-white">Edição</th>
             <th class="text-white">Responsável / Contato</th>
             <th class="text-white text-center">Camiseta</th>
             <th class="text-white text-center">Saúde (LGPD)</th>
-            <th v-if="authStore.isDirecao" class="text-white text-center">Pagamento</th>
+            <th class="text-white text-center">Pagamento</th>
             <th class="text-white text-center">Ações</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="campistasFiltrados.length === 0">
-            <td :colspan="authStore.isDirecao ? 7 : 6" class="text-center py-6 text-medium-emphasis">
+            <td :colspan="escopoVisualizacao === 'PAROQUIA' ? 8 : 7" class="text-center py-6 text-medium-emphasis">
               Nenhum campista encontrado com os filtros atuais.
             </td>
           </tr>
@@ -94,6 +108,11 @@
                 Familiar na equipe: {{ cmp.familiarTrabalhando }}
               </v-chip>
             </td>
+            <td v-if="escopoVisualizacao === 'PAROQUIA'">
+              <v-chip size="x-small" color="primary" variant="tonal">
+                {{ cmp.nomeEdicaoOrigem }}
+              </v-chip>
+            </td>
             <td>
               <div class="text-body-2">{{ cmp.responsavelNome || cmp.nomeMae || cmp.nomePai }}</div>
               <div class="text-caption text-medium-emphasis">{{ cmp.telefoneResponsavel }}</div>
@@ -113,14 +132,14 @@
                 {{ cmp.possuiAlertaMedico ? 'Atenção Médica' : 'Sem restrições' }}
               </v-chip>
             </td>
-            <td v-if="authStore.isDirecao" class="text-center">
+            <td class="text-center">
               <v-chip
                 size="small"
                 :color="corStatusPagamento(cmp.statusPagamento)"
                 variant="tonal"
                 class="font-weight-bold"
               >
-                {{ cmp.statusPagamento }} (R$ {{ Number(cmp.valorPago || 0).toFixed(2) }})
+                {{ cmp.statusPagamento || 'PAGO' }} (R$ {{ Number(cmp.valorPago || 0).toFixed(2) }})
               </v-chip>
             </td>
             <td class="text-center">
@@ -139,7 +158,7 @@
       </v-table>
     </v-card>
 
-    <!-- Modal Detalhes do Campista (Com Bloqueio LGPD para Coordenação comum) -->
+    <!-- Modal Detalhes do Campista -->
     <v-dialog v-model="dialogDetalhes" max-width="640">
       <v-card v-if="campistaSelecionado" class="pa-4">
         <v-card-title class="text-h6 font-weight-bold text-secondary d-flex justify-space-between">
@@ -164,59 +183,45 @@
 
           <v-divider class="my-3" />
 
-          <!-- Bloco Clínico Protegido pela LGPD -->
           <div class="text-subtitle-2 font-weight-bold text-secondary mb-2">
-            Informações Clínicas e Medicamentos (LGPD)
+            Informações Clínicas e Medicamentos (Dados Sensíveis LGPD)
           </div>
 
           <v-alert
-            v-if="!podeVerDadosMedicos"
-            type="warning"
+            :type="campistaSelecionado.possuiAlertaMedico ? 'error' : 'info'"
             variant="tonal"
-            icon="mdi-lock"
             density="compact"
+            class="mb-2"
           >
-            Acesso restrito: apenas os perfis <strong>Direção</strong> e <strong>Saúde</strong> podem visualizar prontuários e medicamentos de menores (LGPD Art. 11 e 14).
+            {{ campistaSelecionado.descricaoMedica || 'Nenhuma observação médica registrada.' }}
           </v-alert>
 
-          <div v-else>
-            <v-alert
-              :type="campistaSelecionado.possuiAlertaMedico ? 'error' : 'info'"
-              variant="tonal"
-              density="compact"
-              class="mb-2"
-            >
-              {{ campistaSelecionado.descricaoMedica || 'Nenhuma observação médica registrada.' }}
-            </v-alert>
-
-            <div
-              v-if="campistaSelecionado.medicamentosContinuos?.length > 0"
-              class="mt-2"
-            >
-              <div class="text-caption font-weight-bold mb-1">Grade de Medicamentos Contínuos:</div>
-              <v-table density="compact" class="border">
-                <thead>
-                  <tr>
-                    <th>Medicamento</th>
-                    <th>Manhã</th>
-                    <th>Tarde</th>
-                    <th>Noite</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="(med, i) in campistaSelecionado.medicamentosContinuos" :key="i">
-                    <td>{{ med.nome }}</td>
-                    <td>{{ med.manha || '-' }}</td>
-                    <td>{{ med.tarde || '-' }}</td>
-                    <td>{{ med.noite || '-' }}</td>
-                  </tr>
-                </tbody>
-              </v-table>
-            </div>
+          <div
+            v-if="campistaSelecionado.medicamentosContinuos?.length > 0"
+            class="mt-2"
+          >
+            <div class="text-caption font-weight-bold mb-1">Grade de Medicamentos Contínuos:</div>
+            <v-table density="compact" class="border">
+              <thead>
+                <tr>
+                  <th>Medicamento</th>
+                  <th>Manhã</th>
+                  <th>Tarde</th>
+                  <th>Noite</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(med, i) in campistaSelecionado.medicamentosContinuos" :key="i">
+                  <td>{{ med.nome }}</td>
+                  <td>{{ med.manha || '-' }}</td>
+                  <td>{{ med.tarde || '-' }}</td>
+                  <td>{{ med.noite || '-' }}</td>
+                </tr>
+              </tbody>
+            </v-table>
           </div>
 
-          <!-- Baixa Financeira (Apenas Direção) -->
-          <div v-if="authStore.isDirecao" class="mt-4 pt-3 border-t">
+          <div class="mt-4 pt-3 border-t">
             <div class="text-subtitle-2 font-weight-bold text-secondary mb-2">
               Controle Financeiro da Inscrição
             </div>
@@ -225,6 +230,7 @@
               label="Valor Total Pago (R$)"
               type="number"
               prefix="R$"
+              :disabled="acampaStore.edicaoAtivaEncerrada"
               :hint="`Taxa integral: R$ ${acampaStore.edicaoAtiva?.taxaCampista?.toFixed(2)}`"
               persistent-hint
             />
@@ -233,7 +239,7 @@
 
         <v-card-actions class="justify-end">
           <v-btn variant="text" @click="dialogDetalhes = false">Fechar</v-btn>
-          <v-btn v-if="authStore.isDirecao" color="primary" @click="salvarPagamento">
+          <v-btn v-if="!acampaStore.edicaoAtivaEncerrada" color="primary" @click="salvarPagamento">
             Salvar Pagamento
           </v-btn>
         </v-card-actions>
@@ -248,26 +254,29 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useAuthStore } from '@/stores/authStore'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
 
-const authStore = useAuthStore()
 const acampaStore = useAcampamentoStore()
 
+const escopoVisualizacao = ref('EDICAO')
 const busca = ref('')
 const filtroPagamento = ref('TODOS')
 const filtroMedico = ref('TODOS')
 
-const podeVerDadosMedicos = computed(() => authStore.isDirecao || authStore.isSaude)
+const baseLista = computed(() =>
+  escopoVisualizacao.value === 'EDICAO'
+    ? acampaStore.campistasEdicaoAtiva
+    : acampaStore.campistasParoquiaAtiva
+)
 
 const campistasFiltrados = computed(() => {
   const termo = (busca.value || '').toLowerCase().trim()
-  return acampaStore.campistasEdicaoAtiva.filter((c) => {
+  return baseLista.value.filter((c) => {
     if (termo) {
       const alvo = [c.nomeCompleto, c.nomePai, c.nomeMae, c.escola].join(' ').toLowerCase()
       if (!alvo.includes(termo)) return false
     }
-    if (filtroPagamento.value !== 'TODOS' && c.statusPagamento !== filtroPagamento.value) {
+    if (filtroPagamento.value !== 'TODOS' && (c.statusPagamento || 'PAGO') !== filtroPagamento.value) {
       return false
     }
     if (filtroMedico.value === 'ALERTA' && !c.possuiAlertaMedico) {
@@ -278,7 +287,7 @@ const campistasFiltrados = computed(() => {
 })
 
 function corStatusPagamento(status) {
-  if (status === 'PAGO') return 'success'
+  if (status === 'PAGO' || !status) return 'success'
   if (status === 'PARCIAL') return 'warning'
   return 'error'
 }
@@ -305,7 +314,7 @@ const snackbar = ref(false)
 const textoSnackbar = ref('')
 
 function copiarLinkCampista() {
-  const url = `${window.location.origin}/inscricao/campista/${acampaStore.edicaoAtivaId}`
+  const url = `${window.location.origin}/inscricao/campista/${acampaStore.edicaoAtiva?.id}`
   navigator.clipboard.writeText(url)
   textoSnackbar.value = 'Link público da ficha de campista copiado!'
   snackbar.value = true

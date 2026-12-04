@@ -4,7 +4,7 @@
     <v-row class="mb-4" align="center">
       <v-col cols="12" md="7">
         <h2 class="text-h5 font-weight-bold text-secondary">
-          Divisão das Equipes — {{ acampaStore.edicaoAtiva?.nome }}
+          Divisão das 14 Equipes — {{ acampaStore.edicaoAtiva?.nome }}
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
           Modalidade: <strong>{{ acampaStore.edicaoAtiva?.modalidade }}</strong> •
@@ -12,17 +12,35 @@
         </p>
       </v-col>
 
-      <v-col cols="12" md="5" class="d-flex justify-md-end ga-2">
+      <v-col v-if="!acampaStore.edicaoAtivaEncerrada" cols="12" md="5" class="d-flex justify-md-end ga-2">
         <v-btn
-          v-if="authStore.isDirecao"
           color="primary"
           prepend-icon="mdi-account-plus"
-          @click="abrirModalAlocarDoBanco"
+          @click="abrirModalAlocar"
         >
-          Puxar do Banco de Servos
+          Alocar Servo
         </v-btn>
       </v-col>
     </v-row>
+
+    <!-- Aviso de Servos na Equipe de Trabalho aguardando divisão -->
+    <v-alert
+      v-if="!acampaStore.edicaoAtivaEncerrada && servosSemEquipeNaEdicao.length > 0"
+      type="info"
+      variant="tonal"
+      class="mb-4"
+      icon="mdi-account-clock"
+    >
+      <div class="d-flex flex-wrap justify-space-between align-center ga-2">
+        <span>
+          Existem <strong>{{ servosSemEquipeNaEdicao.length }} servo(s)</strong> inscritos na
+          <strong>Equipe de Trabalho</strong> desta edição aguardando alocação em uma equipe.
+        </span>
+        <v-btn size="small" color="primary" variant="flat" @click="abrirModalAlocar('EDICAO')">
+          Alocar Agora
+        </v-btn>
+      </div>
+    </v-alert>
 
     <!-- Barra de Filtros -->
     <v-card class="pa-4 mb-5">
@@ -45,7 +63,6 @@
             item-value="codigo"
             label="Filtrar Equipe"
             hide-details
-            :disabled="authStore.isCoordenacao"
           />
         </v-col>
 
@@ -90,7 +107,7 @@
             </v-chip>
           </div>
 
-          <!-- Resumo de Composição da Equipe (1º Servir, Adultos, Homens, Mulheres) -->
+          <!-- Resumo de Composição da Equipe -->
           <div class="px-3 py-2 bg-background border-b d-flex flex-wrap ga-1">
             <v-chip size="x-small" color="info" variant="tonal" prepend-icon="mdi-new-box">
               {{ resumoEquipe(equipe.codigo).primeiroServir }} 1º servir
@@ -124,7 +141,9 @@
                 :key="membro.id"
                 variant="outlined"
                 class="pa-3"
+                style="cursor: pointer;"
                 :style="estiloCardMembro(membro)"
+                @click="abrirFichaServo(membro)"
               >
                 <div class="d-flex justify-space-between align-start">
                   <div>
@@ -152,20 +171,18 @@
                     </v-chip>
 
                     <v-btn
-                      v-if="authStore.isDirecao"
-                      icon="mdi-pencil"
+                      icon="mdi-account-details"
                       size="x-small"
                       variant="text"
                       color="secondary"
-                      title="Mover equipe, função ou pagamento"
-                      @click="abrirModalEditarMembro(membro)"
+                      title="Abrir ficha e remanejar equipe"
+                      @click.stop="abrirFichaServo(membro)"
                     />
                   </div>
                 </div>
 
-                <!-- Badges Automáticos de Talentos, Histórico e Alertas -->
+                <!-- Badges Automáticos -->
                 <div class="d-flex flex-wrap ga-1 mt-2">
-                  <!-- Tag 1º Servir -->
                   <v-chip
                     v-if="!membro.pessoa.historicoEquipes?.length"
                     size="x-small"
@@ -175,7 +192,6 @@
                     1º Servir
                   </v-chip>
 
-                  <!-- Alerta Crítico de Elegibilidade -->
                   <v-chip
                     v-if="!membro.elegibilidade.apto"
                     size="x-small"
@@ -186,7 +202,6 @@
                     Bloqueado ({{ membro.pessoa.modalidadeNivelMaximo }})
                   </v-chip>
 
-                  <!-- Alerta de Filho Campista -->
                   <v-chip
                     v-if="membro.temFilhoCampista"
                     size="x-small"
@@ -197,7 +212,6 @@
                     Filho(a) Campista
                   </v-chip>
 
-                  <!-- Alerta Servindo em Outro Acampamento -->
                   <v-chip
                     v-if="membro.servindoOutroAcampamento"
                     size="x-small"
@@ -208,7 +222,6 @@
                     Serve no {{ membro.qualOutroAcampamento || 'Outro Acamp.' }}
                   </v-chip>
 
-                  <!-- Alerta Indisponibilidade de Datas -->
                   <v-chip
                     v-if="membro.indisponibilidadeDatas?.length > 0"
                     size="x-small"
@@ -219,17 +232,14 @@
                     Indisp. {{ membro.indisponibilidadeDatas.length }} data(s)
                   </v-chip>
 
-                  <!-- Status Pagamento -->
                   <v-chip
-                    v-if="authStore.isDirecao"
                     size="x-small"
                     :color="corPagamento(membro.statusPagamento)"
                     variant="tonal"
                   >
-                    {{ membro.statusPagamento }}
+                    {{ labelStatusPagamento(membro.statusPagamento) }}
                   </v-chip>
 
-                  <!-- Talentos -->
                   <v-chip
                     v-if="membro.pessoa.talentos"
                     size="x-small"
@@ -240,7 +250,6 @@
                     {{ membro.pessoa.talentos }}
                   </v-chip>
 
-                  <!-- Histórico de Equipes -->
                   <v-chip
                     v-for="hist in membro.pessoa.historicoEquipes || []"
                     :key="hist"
@@ -258,23 +267,49 @@
       </v-col>
     </v-row>
 
-    <!-- Modal 1: Puxar Servo do Banco Único para a Edição Atual -->
-    <v-dialog v-model="dialogAlocarBanco" max-width="600">
+    <!-- Modal 1: Alocar Servo (Da Equipe da Edição OU do Banco Geral) -->
+    <v-dialog v-model="dialogAlocar" max-width="620">
       <v-card class="pa-4">
         <v-card-title class="text-h6 font-weight-bold text-secondary">
-          Alocar Servo do Banco Único
+          Alocar Servo em Equipe
         </v-card-title>
         <v-card-subtitle>
-          Selecione uma pessoa já cadastrada na paróquia sem precisar redigitar seus dados.
+          Escolha entre os inscritos na Equipe de Trabalho desta edição ou puxe direto do Banco Geral.
         </v-card-subtitle>
 
-        <v-card-text class="mt-2">
+        <v-card-text class="mt-3">
+          <v-btn-toggle
+            v-model="origemAlocacao"
+            color="primary"
+            mandatory
+            divided
+            class="w-100 mb-4 border"
+            @update:model-value="novaAlocacao.pessoaId = null"
+          >
+            <v-btn value="EDICAO" class="flex-grow-1" prepend-icon="mdi-account-check">
+              Equipe da Edição ({{ servosSemEquipeNaEdicao.length }})
+            </v-btn>
+            <v-btn value="BANCO_GERAL" class="flex-grow-1" prepend-icon="mdi-database-account">
+              Banco Geral ({{ acampaStore.pessoasParoquiaAtiva.length }})
+            </v-btn>
+          </v-btn-toggle>
+
+          <v-alert
+            v-if="origemAlocacao === 'EDICAO' && servosSemEquipeNaEdicao.length === 0"
+            type="info"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+          >
+            Todos os servos inscritos na Equipe de Trabalho desta edição já estão alocados. Use a aba <strong>Banco Geral</strong> para adicionar novos servos.
+          </v-alert>
+
           <v-autocomplete
             v-model="novaAlocacao.pessoaId"
-            :items="acampaStore.pessoas"
+            :items="listaPessoasParaAlocar"
             :item-title="(p) => `${p.nomeCompleto} (${p.cpf}) — Fez ${p.modalidadeNivelMaximo}`"
             item-value="id"
-            label="Pesquisar Servo por Nome ou CPF"
+            :label="origemAlocacao === 'EDICAO' ? 'Selecionar Servo da Equipe da Edição *' : 'Pesquisar Servo no Banco Geral *'"
             prepend-inner-icon="mdi-account-search"
             class="mb-2"
           />
@@ -294,7 +329,7 @@
               <div><strong>Talentos:</strong> {{ pessoaSelecionadaPreview.talentos || 'Não informado' }}</div>
               <div>
                 <strong>Histórico:</strong>
-                {{ (pessoaSelecionadaPreview.historicoEquipes || []).join(', ') || 'Primeira vez servindo' }}
+                {{ (pessoaSelecionadaPreview.historicoEquipes || []).join(', ') || '1º Servir' }}
               </div>
               <div><strong>Alergias:</strong> {{ pessoaSelecionadaPreview.alergias || 'Nenhuma' }}</div>
             </v-card>
@@ -307,7 +342,7 @@
                 :items="EQUIPES_14"
                 item-title="nome"
                 item-value="codigo"
-                label="Equipe de Destino"
+                label="Equipe de Destino *"
               />
             </v-col>
             <v-col cols="12" sm="5">
@@ -321,28 +356,14 @@
               />
             </v-col>
           </v-row>
-
-          <v-switch
-            v-model="novaAlocacao.servindoOutroAcampamento"
-            label="Está servindo em outro acampamento no momento?"
-            color="warning"
-            hide-details
-          />
-
-          <v-text-field
-            v-if="novaAlocacao.servindoOutroAcampamento"
-            v-model="novaAlocacao.qualOutroAcampamento"
-            label="Qual acampamento?"
-            class="mt-2"
-          />
         </v-card-text>
 
         <v-card-actions class="justify-end">
-          <v-btn variant="text" @click="dialogAlocarBanco = false">Cancelar</v-btn>
+          <v-btn variant="text" @click="dialogAlocar = false">Cancelar</v-btn>
           <v-btn
             color="primary"
             :disabled="!novaAlocacao.pessoaId || !novaAlocacao.equipeAlocada"
-            @click="confirmarAlocacaoDoBanco"
+            @click="confirmarAlocacao"
           >
             Confirmar Alocação
           </v-btn>
@@ -350,66 +371,18 @@
       </v-card>
     </v-dialog>
 
-    <!-- Modal 2: Editar Equipe, Função e Pagamento do Servo -->
-    <v-dialog v-model="dialogEditarMembro" max-width="520">
-      <v-card v-if="membroEmEdicao" class="pa-4">
-        <v-card-title class="text-h6 font-weight-bold text-secondary">
-          {{ membroEmEdicao.pessoa.nomeCompleto }}
-        </v-card-title>
-        <v-card-subtitle>
-          Ajustar equipe, função ou dar baixa no pagamento da taxa
-        </v-card-subtitle>
+    <!-- Modal 2: Ficha Completa do Servo + Remanejamento de Equipe -->
+    <ModalFichaServoEdicao
+      v-model="dialogFichaServo"
+      :membro="membroSelecionado"
+      :taxa-integral="Number(acampaStore.edicaoAtiva?.taxaEquipe || 0)"
+      :somente-leitura="acampaStore.edicaoAtivaEncerrada"
+      @salvar="salvarEdicaoFicha"
+      @cortar="cortarServoSelecionado"
+      @copiar-link="copiarLinkAtualizacao"
+    />
 
-        <v-card-text class="mt-3">
-          <v-select
-            v-model="membroEmEdicao.equipeAlocada"
-            :items="EQUIPES_14"
-            item-title="nome"
-            item-value="codigo"
-            label="Equipe Alocada"
-            class="mb-2"
-          />
-
-          <v-select
-            v-model="membroEmEdicao.funcao"
-            :items="[
-              { title: 'Servo', value: 'SERVO' },
-              { title: 'Coordenador', value: 'COORDENADOR' },
-            ]"
-            label="Função"
-            class="mb-2"
-          />
-
-          <v-text-field
-            v-model.number="membroEmEdicao.valorPago"
-            label="Valor Pago da Taxa (R$)"
-            type="number"
-            prefix="R$"
-            :hint="`Valor integral da taxa: R$ ${acampaStore.edicaoAtiva?.taxaEquipe?.toFixed(2)}`"
-            persistent-hint
-          />
-        </v-card-text>
-
-        <v-card-actions class="justify-space-between">
-          <v-btn
-            size="small"
-            variant="tonal"
-            color="info"
-            prepend-icon="mdi-link-variant"
-            @click="copiarLinkAtualizacao(membroEmEdicao.pessoa)"
-          >
-            Link Atualização
-          </v-btn>
-
-          <div>
-            <v-btn variant="text" @click="dialogEditarMembro = false">Fechar</v-btn>
-            <v-btn color="primary" @click="salvarEdicaoMembro">Salvar</v-btn>
-          </div>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
-
-    <v-snackbar v-model="snackbar" color="primary" timeout="3000">
+    <v-snackbar v-model="snackbar" color="primary" timeout="3500">
       {{ textoSnackbar }}
     </v-snackbar>
   </div>
@@ -417,17 +390,14 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useAuthStore } from '@/stores/authStore'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
 import { EQUIPES_14, validarElegibilidade } from '@/domain/regrasAcampamento'
+import ModalFichaServoEdicao from '@/components/ModalFichaServoEdicao.vue'
 
-const authStore = useAuthStore()
 const acampaStore = useAcampamentoStore()
 
 const busca = ref('')
-const filtroEquipe = ref(
-  authStore.isCoordenacao ? authStore.usuario?.equipeCoordenada : 'TODAS'
-)
+const filtroEquipe = ref('TODAS')
 const filtroAlerta = ref('TODOS')
 
 const opcoesFiltroEquipe = [
@@ -442,10 +412,11 @@ const opcoesFiltroAlerta = [
   { label: 'Taxa Pendente / Parcial', value: 'PAGAMENTO_PENDENTE' },
 ]
 
+const servosSemEquipeNaEdicao = computed(() =>
+  acampaStore.equipeEnriquecidaEdicaoAtiva.filter((m) => !m.equipeAlocada)
+)
+
 const equipesVisiveis = computed(() => {
-  if (authStore.isCoordenacao) {
-    return EQUIPES_14.filter((e) => e.codigo === authStore.usuario?.equipeCoordenada)
-  }
   if (filtroEquipe.value && filtroEquipe.value !== 'TODAS') {
     return EQUIPES_14.filter((e) => e.codigo === filtroEquipe.value)
   }
@@ -511,12 +482,12 @@ function membrosPorEquipe(codigoEquipe) {
 
 function estiloCardMembro(membro) {
   if (!membro.elegibilidade.apto) {
-    return 'border-color: #DC2626 !important; background-color: #FEF2F2;'
+    return 'cursor: pointer; border-color: #DC2626 !important; background-color: #FEF2F2;'
   }
   if (membro.funcao === 'COORDENADOR') {
-    return 'border-left: 4px solid #1E3A8A !important; border-color: #93C5FD; background-color: #F8FAFC;'
+    return 'cursor: pointer; border-left: 4px solid #1E3A8A !important; border-color: #93C5FD; background-color: #F8FAFC;'
   }
-  return 'border-color: #CBD5E1;'
+  return 'cursor: pointer; border-color: #CBD5E1;'
 }
 
 function corPagamento(status) {
@@ -525,18 +496,30 @@ function corPagamento(status) {
   return 'error'
 }
 
-// Modal 1: Puxar do Banco Único
-const dialogAlocarBanco = ref(false)
+function labelStatusPagamento(status) {
+  if (status === 'PAGO') return 'Pagamento Completo'
+  if (status === 'PARCIAL') return 'Parcial'
+  return 'Pendente'
+}
+
+// Modal 1: Alocar Servo
+const dialogAlocar = ref(false)
+const origemAlocacao = ref('EDICAO')
 const novaAlocacao = ref({
   pessoaId: null,
   equipeAlocada: 'ANJOS',
   funcao: 'SERVO',
-  servindoOutroAcampamento: false,
-  qualOutroAcampamento: '',
+})
+
+const listaPessoasParaAlocar = computed(() => {
+  if (origemAlocacao.value === 'EDICAO') {
+    return servosSemEquipeNaEdicao.value.map((m) => m.pessoa)
+  }
+  return acampaStore.pessoasParoquiaAtiva
 })
 
 const pessoaSelecionadaPreview = computed(
-  () => acampaStore.pessoas.find((p) => p.id === novaAlocacao.value.pessoaId) || null
+  () => acampaStore.pessoasParoquiaAtiva.find((p) => p.id === novaAlocacao.value.pessoaId) || null
 )
 
 const elegibilidadePreview = computed(() => {
@@ -548,56 +531,59 @@ const elegibilidadePreview = computed(() => {
   )
 })
 
-function abrirModalAlocarDoBanco() {
+function abrirModalAlocar(origemInicial = null) {
+  origemAlocacao.value =
+    origemInicial || (servosSemEquipeNaEdicao.value.length > 0 ? 'EDICAO' : 'BANCO_GERAL')
   novaAlocacao.value = {
     pessoaId: null,
     equipeAlocada: 'ANJOS',
     funcao: 'SERVO',
-    servindoOutroAcampamento: false,
-    qualOutroAcampamento: '',
   }
-  dialogAlocarBanco.value = true
+  dialogAlocar.value = true
 }
 
-function confirmarAlocacaoDoBanco() {
+function confirmarAlocacao() {
   acampaStore.alocarServoNaEdicao({
-    edicaoId: acampaStore.edicaoAtivaId,
+    edicaoId: acampaStore.edicaoAtiva?.id,
     ...novaAlocacao.value,
   })
-  dialogAlocarBanco.value = false
-  textoSnackbar.value = 'Servo alocado na edição com sucesso!'
+  dialogAlocar.value = false
+  textoSnackbar.value = 'Servo alocado na equipe com sucesso!'
   snackbar.value = true
 }
 
-// Modal 2: Editar Membro
-const dialogEditarMembro = ref(false)
-const membroEmEdicao = ref(null)
+// Modal 2: Ficha Completa & Remanejamento
+const dialogFichaServo = ref(false)
+const membroSelecionado = ref(null)
 
-function abrirModalEditarMembro(membro) {
-  membroEmEdicao.value = { ...membro }
-  dialogEditarMembro.value = true
+function abrirFichaServo(membro) {
+  membroSelecionado.value = membro
+  dialogFichaServo.value = true
 }
 
-function salvarEdicaoMembro() {
-  if (!membroEmEdicao.value) return
-  acampaStore.atualizarAlocacaoEquipe(membroEmEdicao.value.id, {
-    equipeAlocada: membroEmEdicao.value.equipeAlocada,
-    funcao: membroEmEdicao.value.funcao,
-    valorPago: Number(membroEmEdicao.value.valorPago || 0),
-  })
-  dialogEditarMembro.value = false
-  textoSnackbar.value = 'Alocação atualizada!'
+function salvarEdicaoFicha({ inscricaoId, campos }) {
+  acampaStore.atualizarAlocacaoEquipe(inscricaoId, campos)
+  dialogFichaServo.value = false
+  textoSnackbar.value = 'Servo remanejado / atualizado com sucesso!'
   snackbar.value = true
 }
 
-// Snackbar & Link Mágico
+function cortarServoSelecionado(membro) {
+  if (!membro) return
+  const nome = membro.pessoa.nomeCompleto
+  acampaStore.cortarServoDaEdicao(membro.id)
+  dialogFichaServo.value = false
+  textoSnackbar.value = `${nome} foi cortado(a) desta edição e permanece salvo(a) no Banco Geral.`
+  snackbar.value = true
+}
+
 const snackbar = ref(false)
 const textoSnackbar = ref('')
 
 function copiarLinkAtualizacao(pessoa) {
-  const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtivaId}?cpf=${encodeURIComponent(pessoa.cpf)}`
+  const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtiva?.id}?cpf=${encodeURIComponent(pessoa.cpf)}`
   navigator.clipboard.writeText(url)
-  textoSnackbar.value = `Link pré-preenchido de ${pessoa.nomeCompleto} copiado para enviar no WhatsApp!`
+  textoSnackbar.value = `Link pré-preenchido de ${pessoa.nomeCompleto} copiado!`
   snackbar.value = true
 }
 </script>

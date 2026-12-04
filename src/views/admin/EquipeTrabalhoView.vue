@@ -8,13 +8,12 @@
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
           Modalidade: <strong>{{ acampaStore.edicaoAtiva?.modalidade }}</strong> •
-          Gerencie todos os servos confirmados nesta edição antes ou depois da divisão das equipes.
+          Taxa Equipe: <strong>{{ formatarMoeda(taxaEquipeEdicao) }}</strong>
         </p>
       </v-col>
 
-      <v-col cols="12" md="5" class="d-flex flex-wrap justify-md-end ga-2">
+      <v-col v-if="!acampaStore.edicaoAtivaEncerrada" cols="12" md="5" class="d-flex flex-wrap justify-md-end ga-2">
         <v-btn
-          v-if="authStore.isDirecao"
           color="primary"
           prepend-icon="mdi-account-plus"
           @click="abrirModalAdicionar"
@@ -26,8 +25,8 @@
 
     <!-- Cards de Resumo da Equipe da Edição -->
     <v-row class="mb-4">
-      <v-col cols="12" sm="4">
-        <v-card class="pa-4" style="border-left: 4px solid #1E3A8A;">
+      <v-col cols="12" sm="6" md="3">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #1E3A8A;">
           <div class="text-caption font-weight-bold text-medium-emphasis">TOTAL NA EDIÇÃO</div>
           <div class="text-h5 font-weight-bold text-primary mt-1">
             {{ servosDaEdicao.length }} servos
@@ -35,8 +34,8 @@
         </v-card>
       </v-col>
 
-      <v-col cols="12" sm="4">
-        <v-card class="pa-4" style="border-left: 4px solid #D97706;">
+      <v-col cols="12" sm="6" md="3">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #D97706;">
           <div class="text-caption font-weight-bold text-medium-emphasis">AGUARDANDO DIVISÃO</div>
           <div class="text-h5 font-weight-bold text-warning mt-1">
             {{ totalSemEquipe }} sem equipe
@@ -44,11 +43,20 @@
         </v-card>
       </v-col>
 
-      <v-col cols="12" sm="4">
-        <v-card class="pa-4" style="border-left: 4px solid #16A34A;">
-          <div class="text-caption font-weight-bold text-medium-emphasis">JÁ ALOCADOS NAS 14 EQUIPES</div>
+      <v-col cols="12" sm="6" md="3">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #16A34A;">
+          <div class="text-caption font-weight-bold text-medium-emphasis">PAGAMENTO COMPLETO</div>
           <div class="text-h5 font-weight-bold text-success mt-1">
-            {{ totalAlocados }} alocados
+            {{ totalPagosCompletos }} quitados
+          </div>
+        </v-card>
+      </v-col>
+
+      <v-col cols="12" sm="6" md="3">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #DC2626;">
+          <div class="text-caption font-weight-bold text-medium-emphasis">PARCIAL / PENDENTE</div>
+          <div class="text-h5 font-weight-bold text-error mt-1">
+            {{ totalComPendenciaFinanceira }} em aberto
           </div>
         </v-card>
       </v-col>
@@ -57,7 +65,7 @@
     <!-- Filtros -->
     <v-card class="pa-4 mb-4">
       <v-row>
-        <v-col cols="12" md="6">
+        <v-col cols="12" md="5">
           <v-text-field
             v-model="busca"
             label="Buscar por nome, CPF, talento ou equipe..."
@@ -66,7 +74,7 @@
             clearable
           />
         </v-col>
-        <v-col cols="12" md="6">
+        <v-col cols="12" sm="6" md="4">
           <v-select
             v-model="filtroAlocacao"
             :items="[
@@ -75,6 +83,19 @@
               { title: 'Já Alocados em uma Equipe', value: 'ALOCADOS' },
             ]"
             label="Situação na Divisão"
+            hide-details
+          />
+        </v-col>
+        <v-col cols="12" sm="6" md="3">
+          <v-select
+            v-model="filtroPagamento"
+            :items="[
+              { title: 'Todos os Pagamentos', value: 'TODOS' },
+              { title: 'Pagamento Completo', value: 'PAGO' },
+              { title: 'Pagamento Parcial', value: 'PARCIAL' },
+              { title: 'Pendente (R$ 0,00)', value: 'PENDENTE' },
+            ]"
+            label="Situação Financeira"
             hide-details
           />
         </v-col>
@@ -90,18 +111,23 @@
             <th class="text-white text-center">Elegibilidade</th>
             <th class="text-white text-center">Equipe na Edição</th>
             <th class="text-white">Talentos & Histórico</th>
-            <th v-if="authStore.isDirecao" class="text-white text-center">Taxa Equipe</th>
-            <th v-if="authStore.isDirecao" class="text-white text-center">Ações</th>
+            <th class="text-white text-center">Valor Pago & Situação</th>
+            <th class="text-white text-center">Ações</th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="servosFiltrados.length === 0">
-            <td :colspan="authStore.isDirecao ? 6 : 4" class="text-center py-6 text-medium-emphasis">
+            <td colspan="6" class="text-center py-6 text-medium-emphasis">
               Nenhum servo encontrado para os filtros selecionados.
             </td>
           </tr>
 
-          <tr v-for="membro in servosFiltrados" :key="membro.id">
+          <tr
+            v-for="membro in servosFiltrados"
+            :key="membro.id"
+            style="cursor: pointer;"
+            @click="abrirFichaServo(membro)"
+          >
             <td>
               <div class="font-weight-bold text-secondary">{{ membro.pessoa.nomeCompleto }}</div>
               <div class="text-caption text-medium-emphasis">
@@ -178,50 +204,59 @@
               </div>
             </td>
 
-            <td v-if="authStore.isDirecao" class="text-center">
+            <!-- Coluna Valor Pago & Situação -->
+            <td class="text-center">
+              <div class="font-weight-bold text-body-2 text-secondary">
+                {{ formatarMoeda(membro.valorPago) }}
+                <span class="text-caption text-medium-emphasis">
+                  / {{ formatarMoeda(taxaEquipeEdicao) }}
+                </span>
+              </div>
               <v-chip
-                size="small"
-                :color="membro.statusPagamento === 'PAGO' ? 'success' : membro.statusPagamento === 'PARCIAL' ? 'warning' : 'error'"
-                variant="tonal"
+                size="x-small"
+                :color="corStatusPagamento(membro.statusPagamento)"
+                variant="flat"
+                class="font-weight-bold mt-1"
               >
-                {{ membro.statusPagamento }} (R$ {{ Number(membro.valorPago || 0).toFixed(2) }})
+                {{ labelStatusPagamento(membro.statusPagamento) }}
               </v-chip>
             </td>
 
-            <td v-if="authStore.isDirecao" class="text-center">
+            <td class="text-center" @click.stop>
               <v-btn
                 size="small"
                 color="primary"
                 variant="tonal"
-                icon="mdi-pencil"
-                title="Editar equipe ou pagamento"
+                prepend-icon="mdi-account-details"
                 class="mr-1"
-                @click="abrirModalEditar(membro)"
-              />
+                @click="abrirFichaServo(membro)"
+              >
+                Ficha / Remanejar
+              </v-btn>
+
               <v-btn
+                v-if="!acampaStore.edicaoAtivaEncerrada"
                 size="small"
                 color="error"
-                variant="tonal"
-                prepend-icon="mdi-account-remove"
+                variant="text"
+                icon="mdi-account-remove"
                 title="Cortar desta edição (mantém no Banco Geral)"
                 @click="confirmarCorte(membro)"
-              >
-                Cortar
-              </v-btn>
+              />
             </td>
           </tr>
         </tbody>
       </v-table>
     </v-card>
 
-    <!-- Modal: Adicionar Servo do Banco Geral para a Equipe de Trabalho da Edição -->
+    <!-- Modal 1: Adicionar Servo do Banco Geral para a Equipe de Trabalho da Edição -->
     <v-dialog v-model="dialogAdicionar" max-width="600">
       <v-card class="pa-4">
         <v-card-title class="text-h6 font-weight-bold text-secondary">
           Adicionar à Equipe de Trabalho ({{ acampaStore.edicaoAtiva?.nome }})
         </v-card-title>
         <v-card-subtitle>
-          Busque no Banco Geral. Você pode já definir a equipe ou deixar para dividir depois.
+          Busque no Banco Geral da Paróquia. Você pode já definir a equipe ou deixar para dividir depois.
         </v-card-subtitle>
 
         <v-card-text class="mt-3">
@@ -304,45 +339,18 @@
       </v-card>
     </v-dialog>
 
-    <!-- Modal: Editar Alocação / Pagamento -->
-    <v-dialog v-model="dialogEditar" max-width="520">
-      <v-card v-if="membroEditando" class="pa-4">
-        <v-card-title class="text-h6 font-weight-bold text-secondary">
-          {{ membroEditando.pessoa.nomeCompleto }}
-        </v-card-title>
-        <v-card-text class="mt-2">
-          <v-select
-            v-model="membroEditando.equipeAlocada"
-            :items="opcoesEquipeComAguardando"
-            item-title="nome"
-            item-value="codigo"
-            label="Equipe Alocada"
-            class="mb-2"
-          />
-          <v-select
-            v-model="membroEditando.funcao"
-            :items="[
-              { title: 'Servo', value: 'SERVO' },
-              { title: 'Coordenador', value: 'COORDENADOR' },
-            ]"
-            label="Função"
-            class="mb-2"
-          />
-          <v-text-field
-            v-model.number="membroEditando.valorPago"
-            label="Valor Pago (R$)"
-            type="number"
-            prefix="R$"
-          />
-        </v-card-text>
-        <v-card-actions class="justify-end">
-          <v-btn variant="text" @click="dialogEditar = false">Cancelar</v-btn>
-          <v-btn color="primary" @click="salvarEdicao">Salvar</v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <!-- Modal 2: Ficha Completa do Servo + Remanejamento de Equipe + Pagamento -->
+    <ModalFichaServoEdicao
+      v-model="dialogFichaServo"
+      :membro="membroSelecionado"
+      :taxa-integral="taxaEquipeEdicao"
+      :somente-leitura="acampaStore.edicaoAtivaEncerrada"
+      @salvar="salvarEdicaoFicha"
+      @cortar="confirmarCorte"
+      @copiar-link="copiarLinkAtualizacao"
+    />
 
-    <!-- Modal: Confirmar Corte da Edição -->
+    <!-- Modal 3: Confirmar Corte da Edição -->
     <v-dialog v-model="dialogCortar" max-width="480">
       <v-card v-if="membroParaCortar" class="pa-4">
         <v-card-title class="text-h6 font-weight-bold text-error d-flex align-center">
@@ -365,7 +373,7 @@
       </v-card>
     </v-dialog>
 
-    <v-snackbar v-model="snackbar" color="primary" timeout="3000">
+    <v-snackbar v-model="snackbar" color="primary" timeout="3500">
       {{ textoSnackbar }}
     </v-snackbar>
   </div>
@@ -373,36 +381,35 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useAuthStore } from '@/stores/authStore'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
 import { EQUIPES_14, validarElegibilidade } from '@/domain/regrasAcampamento'
+import ModalFichaServoEdicao from '@/components/ModalFichaServoEdicao.vue'
 
-const authStore = useAuthStore()
 const acampaStore = useAcampamentoStore()
 
 const busca = ref('')
 const filtroAlocacao = ref('TODOS')
+const filtroPagamento = ref('TODOS')
+
+const taxaEquipeEdicao = computed(() => Number(acampaStore.edicaoAtiva?.taxaEquipe || 0))
 
 const opcoesEquipeComAguardando = [
   { codigo: null, nome: 'Definir depois (Aguardando Divisão)' },
   ...EQUIPES_14.map((e) => ({ codigo: e.codigo, nome: e.nome })),
 ]
 
-const servosDaEdicao = computed(() => {
-  if (authStore.isCoordenacao) {
-    return acampaStore.equipeEnriquecidaEdicaoAtiva.filter(
-      (m) => m.equipeAlocada === authStore.usuario?.equipeCoordenada
-    )
-  }
-  return acampaStore.equipeEnriquecidaEdicaoAtiva
-})
+const servosDaEdicao = computed(() => acampaStore.equipeEnriquecidaEdicaoAtiva)
 
 const totalSemEquipe = computed(
   () => servosDaEdicao.value.filter((m) => !m.equipeAlocada).length
 )
 
-const totalAlocados = computed(
-  () => servosDaEdicao.value.filter((m) => Boolean(m.equipeAlocada)).length
+const totalPagosCompletos = computed(
+  () => servosDaEdicao.value.filter((m) => m.statusPagamento === 'PAGO').length
+)
+
+const totalComPendenciaFinanceira = computed(
+  () => servosDaEdicao.value.filter((m) => m.statusPagamento !== 'PAGO').length
 )
 
 const servosFiltrados = computed(() => {
@@ -410,6 +417,7 @@ const servosFiltrados = computed(() => {
   return servosDaEdicao.value.filter((m) => {
     if (filtroAlocacao.value === 'SEM_EQUIPE' && m.equipeAlocada) return false
     if (filtroAlocacao.value === 'ALOCADOS' && !m.equipeAlocada) return false
+    if (filtroPagamento.value !== 'TODOS' && m.statusPagamento !== filtroPagamento.value) return false
 
     if (termo) {
       const texto = [
@@ -426,8 +434,24 @@ const servosFiltrados = computed(() => {
   })
 })
 
+function formatarMoeda(valor) {
+  return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
 function nomeEquipe(codigo) {
   return EQUIPES_14.find((e) => e.codigo === codigo)?.nome || ''
+}
+
+function corStatusPagamento(status) {
+  if (status === 'PAGO') return 'success'
+  if (status === 'PARCIAL') return 'warning'
+  return 'error'
+}
+
+function labelStatusPagamento(status) {
+  if (status === 'PAGO') return 'Pagamento Completo'
+  if (status === 'PARCIAL') return 'Pagamento Parcial'
+  return 'Pendente'
 }
 
 // Adicionar do Banco Geral
@@ -442,11 +466,11 @@ const novoMembro = ref({
 
 const pessoasDisponiveisParaAdicionar = computed(() => {
   const idsJaNaEdicao = new Set(acampaStore.equipeEnriquecidaEdicaoAtiva.map((m) => m.pessoaId))
-  return acampaStore.pessoas.filter((p) => !idsJaNaEdicao.has(p.id))
+  return acampaStore.pessoasParoquiaAtiva.filter((p) => !idsJaNaEdicao.has(p.id))
 })
 
 const pessoaPreview = computed(
-  () => acampaStore.pessoas.find((p) => p.id === novoMembro.value.pessoaId) || null
+  () => acampaStore.pessoasParoquiaAtiva.find((p) => p.id === novoMembro.value.pessoaId) || null
 )
 
 const elegibilidadePreview = computed(() => {
@@ -471,7 +495,7 @@ function abrirModalAdicionar() {
 
 function salvarAdicao() {
   acampaStore.alocarServoNaEdicao({
-    edicaoId: acampaStore.edicaoAtivaId,
+    edicaoId: acampaStore.edicaoAtiva?.id,
     ...novoMembro.value,
   })
   dialogAdicionar.value = false
@@ -479,23 +503,19 @@ function salvarAdicao() {
   snackbar.value = true
 }
 
-// Editar
-const dialogEditar = ref(false)
-const membroEditando = ref(null)
+// Modal Ficha Completa & Remanejamento
+const dialogFichaServo = ref(false)
+const membroSelecionado = ref(null)
 
-function abrirModalEditar(membro) {
-  membroEditando.value = { ...membro }
-  dialogEditar.value = true
+function abrirFichaServo(membro) {
+  membroSelecionado.value = membro
+  dialogFichaServo.value = true
 }
 
-function salvarEdicao() {
-  acampaStore.atualizarAlocacaoEquipe(membroEditando.value.id, {
-    equipeAlocada: membroEditando.value.equipeAlocada,
-    funcao: membroEditando.value.funcao,
-    valorPago: Number(membroEditando.value.valorPago || 0),
-  })
-  dialogEditar.value = false
-  textoSnackbar.value = 'Registro atualizado!'
+function salvarEdicaoFicha({ inscricaoId, campos }) {
+  acampaStore.atualizarAlocacaoEquipe(inscricaoId, campos)
+  dialogFichaServo.value = false
+  textoSnackbar.value = 'Dados e remanejamento atualizados com sucesso!'
   snackbar.value = true
 }
 
@@ -504,6 +524,7 @@ const dialogCortar = ref(false)
 const membroParaCortar = ref(null)
 
 function confirmarCorte(membro) {
+  dialogFichaServo.value = false
   membroParaCortar.value = membro
   dialogCortar.value = true
 }
@@ -519,4 +540,11 @@ function executarCorte() {
 
 const snackbar = ref(false)
 const textoSnackbar = ref('')
+
+function copiarLinkAtualizacao(pessoa) {
+  const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtiva?.id}?cpf=${encodeURIComponent(pessoa.cpf)}`
+  navigator.clipboard.writeText(url)
+  textoSnackbar.value = `Link pré-preenchido de ${pessoa.nomeCompleto} copiado!`
+  snackbar.value = true
+}
 </script>

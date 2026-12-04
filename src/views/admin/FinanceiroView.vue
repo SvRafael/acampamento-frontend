@@ -6,11 +6,11 @@
           Financeiro & Livro Caixa — {{ acampaStore.edicaoAtiva?.nome }}
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Controle unificado de taxas de inscrição, doações, cantina e despesas por equipe.
+          Controle unificado de taxas de inscrição, doações, cantina e despesas operacionais.
         </p>
       </v-col>
 
-      <v-col cols="12" md="4" class="d-flex justify-md-end">
+      <v-col v-if="!acampaStore.edicaoAtivaEncerrada" cols="12" md="4" class="d-flex justify-md-end">
         <v-btn
           color="primary"
           prepend-icon="mdi-plus-circle"
@@ -80,13 +80,18 @@
             <th class="text-white">Data</th>
             <th class="text-white text-center">Tipo</th>
             <th class="text-white">Categoria</th>
-            <th class="text-white">Equipe</th>
             <th class="text-white">Descrição</th>
             <th class="text-white text-center">Forma</th>
             <th class="text-white text-right">Valor</th>
           </tr>
         </thead>
         <tbody>
+          <tr v-if="acampaStore.movimentacoesEdicaoAtiva.length === 0">
+            <td colspan="6" class="text-center py-6 text-medium-emphasis">
+              Nenhuma movimentação registrada nesta edição.
+            </td>
+          </tr>
+
           <tr v-for="mov in acampaStore.movimentacoesEdicaoAtiva" :key="mov.id">
             <td>{{ mov.data }}</td>
             <td class="text-center">
@@ -100,7 +105,6 @@
               </v-chip>
             </td>
             <td class="font-weight-medium">{{ mov.categoria }}</td>
-            <td>{{ nomeEquipe(mov.equipe) }}</td>
             <td>{{ mov.descricao }}</td>
             <td class="text-center">{{ mov.formaPagamento }}</td>
             <td
@@ -150,15 +154,6 @@
               class="mb-2"
             />
 
-            <v-select
-              v-model="novoMov.equipe"
-              :items="EQUIPES_14"
-              item-title="nome"
-              item-value="codigo"
-              label="Equipe Relacionada"
-              class="mb-2"
-            />
-
             <v-text-field
               v-model="novoMov.descricao"
               label="Descrição (Fornecedor, doador ou item)"
@@ -200,7 +195,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { EQUIPES_14, CATEGORIAS_FINANCEIRAS, FORMAS_PAGAMENTO } from '@/domain/regrasAcampamento'
+import { CATEGORIAS_FINANCEIRAS, FORMAS_PAGAMENTO } from '@/domain/regrasAcampamento'
 
 const acampaStore = useAcampamentoStore()
 
@@ -209,7 +204,6 @@ const novoMov = ref({
   data: new Date().toISOString().slice(0, 10),
   tipo: 'SAIDA',
   categoria: 'Alimentação / Cozinha',
-  equipe: 'COZINHA',
   descricao: '',
   formaPagamento: 'Pix',
   valor: 0,
@@ -217,10 +211,6 @@ const novoMov = ref({
 
 function formatarMoeda(valor) {
   return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
-
-function nomeEquipe(codigo) {
-  return EQUIPES_14.find((e) => e.codigo === codigo)?.nome || codigo || '-'
 }
 
 function salvarLancamento() {

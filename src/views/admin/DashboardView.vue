@@ -2,7 +2,7 @@
   <div>
     <!-- Cabeçalho da Edição Ativa -->
     <v-row class="mb-4" align="center">
-      <v-col cols="12" md="7">
+      <v-col cols="12" md="6">
         <h2 class="text-h5 font-weight-bold text-secondary">
           Painel Gerencial — {{ acampaStore.edicaoAtiva?.nome }}
         </h2>
@@ -13,7 +13,12 @@
         </p>
       </v-col>
 
-      <v-col cols="12" md="5" class="d-flex flex-wrap justify-md-end ga-2">
+      <v-col
+        v-if="!acampaStore.edicaoAtivaEncerrada"
+        cols="12"
+        md="6"
+        class="d-flex flex-wrap justify-md-end ga-2"
+      >
         <v-btn
           color="primary"
           prepend-icon="mdi-account-hard-hat"
@@ -28,6 +33,15 @@
           @click="copiarLinkInscricao('campista')"
         >
           Link Campista
+        </v-btn>
+        <v-btn
+          v-if="authStore.isDirecao"
+          color="success"
+          variant="tonal"
+          prepend-icon="mdi-flag-checkered"
+          @click="dialogFinalizar = true"
+        >
+          Finalizar Acampamento
         </v-btn>
       </v-col>
     </v-row>
@@ -107,10 +121,10 @@
         <v-card class="pa-4">
           <div class="d-flex justify-space-between align-center mb-3">
             <h3 class="text-subtitle-1 font-weight-bold text-secondary">
-              Distribuição das 14 Equipes de Trabalho
+              Distribuição da Equipes de Trabalho
             </h3>
             <v-btn size="small" color="primary" variant="tonal" to="/app/equipes">
-              Gerenciar Divisão
+              {{ acampaStore.edicaoAtivaEncerrada ? 'Ver Equipes' : 'Gerenciar Divisão' }}
             </v-btn>
           </div>
 
@@ -166,7 +180,15 @@
           </div>
 
           <v-alert
-            v-if="acampaStore.alertasCriticos.length === 0"
+            v-if="acampaStore.edicaoAtivaEncerrada"
+            type="info"
+            variant="tonal"
+          >
+            Edição encerrada. Nenhum alerta operacional pendente.
+          </v-alert>
+
+          <v-alert
+            v-else-if="acampaStore.alertasCriticos.length === 0"
             type="success"
             variant="tonal"
           >
@@ -189,7 +211,41 @@
       </v-col>
     </v-row>
 
-    <v-snackbar v-model="snackbar" color="primary" timeout="3000">
+    <!-- Modal: Finalizar Acampamento -->
+    <v-dialog v-model="dialogFinalizar" max-width="560">
+      <v-card class="pa-4">
+        <v-card-title class="text-h6 font-weight-bold text-secondary d-flex align-center">
+          <v-icon icon="mdi-flag-checkered" color="success" class="mr-2" />
+          Finalizar {{ acampaStore.edicaoAtiva?.nome }}
+        </v-card-title>
+
+        <v-card-text class="mt-2">
+          <p class="text-body-2 mb-3">
+            Ao finalizar este acampamento, os dados ficarão arquivados para consulta histórica (equipes, campistas e caixa) e você poderá iniciar a próxima edição limpa.
+          </p>
+
+          <v-alert type="info" variant="tonal" density="compact" class="mb-3">
+            <strong>Consolidação Automática:</strong> Todos os servos alocados nas 14 equipes receberão este serviço em seu histórico permanente do Banco Único da Paróquia.
+          </v-alert>
+
+          <v-checkbox
+            v-model="promoverCampistas"
+            color="primary"
+            hide-details
+            label="Promover automaticamente os campistas desta edição para o Banco de Servos da Paróquia (já habilitando-os para servir nos próximos acampamentos)"
+          />
+        </v-card-text>
+
+        <v-card-actions class="justify-end">
+          <v-btn variant="text" @click="dialogFinalizar = false">Cancelar</v-btn>
+          <v-btn color="success" variant="flat" @click="confirmarFinalizacao">
+            Confirmar Encerramento
+          </v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+
+    <v-snackbar v-model="snackbar" color="primary" timeout="4000">
       {{ textoSnackbar }}
     </v-snackbar>
   </div>
@@ -205,6 +261,8 @@ const acampaStore = useAcampamentoStore()
 
 const snackbar = ref(false)
 const textoSnackbar = ref('')
+const dialogFinalizar = ref(false)
+const promoverCampistas = ref(true)
 
 const campistasPagos = computed(
   () => acampaStore.campistasEdicaoAtiva.filter((c) => c.statusPagamento === 'PAGO').length
@@ -227,9 +285,19 @@ function formatarMoeda(valor) {
 }
 
 function copiarLinkInscricao(tipo) {
-  const url = `${window.location.origin}/inscricao/${tipo}/${acampaStore.edicaoAtivaId}`
+  const url = `${window.location.origin}/inscricao/${tipo}/${acampaStore.edicaoAtiva?.id}`
   navigator.clipboard.writeText(url)
   textoSnackbar.value = `Link público de inscrição (${tipo.toUpperCase()}) copiado!`
+  snackbar.value = true
+}
+
+function confirmarFinalizacao() {
+  const nome = acampaStore.edicaoAtiva?.nome
+  acampaStore.finalizarEdicao(acampaStore.edicaoAtiva?.id, {
+    promoverCampistasParaServos: promoverCampistas.value,
+  })
+  dialogFinalizar.value = false
+  textoSnackbar.value = `${nome} finalizado com sucesso! Histórico consolidado no Banco da Paróquia.`
   snackbar.value = true
 }
 </script>

@@ -11,24 +11,35 @@
               Gestão de Acampamentos
             </h1>
             <p class="text-body-2 text-medium-emphasis mt-1">
-              Acesso Restrito • Direção, Coordenação e Saúde
+              Acesso Exclusivo • Direção por Frente
             </p>
           </div>
 
-          <v-alert
-            v-if="erroLogin"
-            type="error"
-            variant="tonal"
-            density="compact"
-            class="mb-4"
-          >
-            {{ erroLogin }}
-          </v-alert>
-
           <v-form @submit.prevent="entrar">
+            <v-select
+              v-model="paroquiaSelecionada"
+              :items="acampaStore.paroquias"
+              :item-title="(p) => `${p.nome} (${p.cidade})`"
+              item-value="id"
+              label="Paróquia"
+              prepend-inner-icon="mdi-church"
+              class="mb-2"
+            />
+
+            <v-select
+              v-model="modalidadeSelecionada"
+              :items="LISTA_MODALIDADES"
+              item-title="label"
+              item-value="codigo"
+              label="Frente / Acampamento da Direção"
+              prepend-inner-icon="mdi-tent"
+              class="mb-2"
+              @update:model-value="atualizarSugestaoEmail"
+            />
+
             <v-text-field
               v-model="email"
-              label="E-mail institucional"
+              label="E-mail da Direção (ex: acampamentofac@gmail.com)"
               type="email"
               prepend-inner-icon="mdi-email-outline"
               required
@@ -44,27 +55,6 @@
               required
               class="mb-2"
               @click:append-inner="mostrarSenha = !mostrarSenha"
-            />
-
-            <v-select
-              v-model="perfilSelecionado"
-              :items="perfisDisponiveis"
-              item-title="label"
-              item-value="value"
-              label="Perfil de Acesso (Simulação LGPD)"
-              prepend-inner-icon="mdi-shield-account"
-              class="mb-2"
-            />
-
-            <v-select
-              v-if="perfilSelecionado === 'COORDENACAO'"
-              v-model="equipeCoordenada"
-              :items="EQUIPES_14"
-              item-title="nome"
-              item-value="codigo"
-              label="Equipe Coordenada"
-              prepend-inner-icon="mdi-account-group"
-              class="mb-2"
             />
 
             <v-btn
@@ -84,7 +74,7 @@
 
           <div class="text-caption text-medium-emphasis text-center">
             <v-icon icon="mdi-shield-check" size="16" color="primary" class="mr-1" />
-            Ambiente protegido conforme a LGPD (Arts. 11 e 14). Dados clínicos restritos à Direção e Saúde.
+            Cada frente acessa apenas suas edições, equipes e caixa; o Cadastro Geral de Campistas é compartilhado na paróquia.
           </div>
         </v-card>
       </v-col>
@@ -96,38 +86,37 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
-import { EQUIPES_14 } from '@/domain/regrasAcampamento'
+import { useAcampamentoStore } from '@/stores/acampamentoStore'
+import { LISTA_MODALIDADES } from '@/domain/regrasAcampamento'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const acampaStore = useAcampamentoStore()
 
-const email = ref('direcao@paroquia.org.br')
+const paroquiaSelecionada = ref('par-rosario-pompeia')
+const modalidadeSelecionada = ref('FAC')
+const email = ref('acampamentofac@gmail.com')
 const senha = ref('12345678')
 const mostrarSenha = ref(false)
-const perfilSelecionado = ref('DIRECAO')
-const equipeCoordenada = ref('ANJOS')
 const carregando = ref(false)
-const erroLogin = ref('')
 
-const perfisDisponiveis = [
-  { label: 'Direção Geral (Acesso Total)', value: 'DIRECAO' },
-  { label: 'Coordenação de Equipe (Acesso Restrito à Equipe)', value: 'COORDENACAO' },
-  { label: 'Equipe de Saúde (Acesso às Fichas Médicas)', value: 'SAUDE' },
-]
+function atualizarSugestaoEmail(mod) {
+  const slug = (mod || 'fac').toLowerCase().replace(/[^a-z0-9]/g, '')
+  email.value = `acampamento${slug}@gmail.com`
+}
 
 async function entrar() {
   carregando.value = true
-  erroLogin.value = ''
   try {
+    const paroquiaObj = acampaStore.paroquias.find((p) => p.id === paroquiaSelecionada.value)
     await authStore.login({
       email: email.value,
       senha: senha.value,
-      perfil: perfilSelecionado.value,
-      equipeCoordenada: equipeCoordenada.value,
+      paroquiaIdSelecionada: paroquiaSelecionada.value,
+      paroquiaNome: paroquiaObj ? `${paroquiaObj.nome} - ${paroquiaObj.cidade}` : '',
+      modalidade: modalidadeSelecionada.value,
     })
     router.push({ name: 'Dashboard' })
-  } catch (err) {
-    erroLogin.value = 'Não foi possível autenticar. Verifique suas credenciais.'
   } finally {
     carregando.value = false
   }

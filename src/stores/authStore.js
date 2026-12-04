@@ -7,11 +7,16 @@ export const useAuthStore = defineStore('auth', () => {
   const usuario = ref(JSON.parse(localStorage.getItem('acampa_usuario') || 'null'))
 
   const isAuthenticated = computed(() => Boolean(token.value && usuario.value))
-  const isDirecao = computed(() => usuario.value?.perfil === 'DIRECAO')
-  const isCoordenacao = computed(() => usuario.value?.perfil === 'COORDENACAO')
-  const isSaude = computed(() => usuario.value?.perfil === 'SAUDE')
+  const paroquiaId = computed(() => usuario.value?.paroquiaId || 'par-rosario-pompeia')
+  const modalidadeAtiva = computed(() => usuario.value?.modalidade || 'FAC')
 
-  async function login({ email, senha, perfil = 'DIRECAO', equipeCoordenada = null }) {
+  async function login({
+    email,
+    senha,
+    paroquiaIdSelecionada = 'par-rosario-pompeia',
+    paroquiaNome = 'Paróquia N. Sra. do Rosário - Pompeia/SP',
+    modalidade = 'FAC',
+  }) {
     const useMock = import.meta.env.VITE_USE_MOCK !== 'false'
 
     if (!useMock) {
@@ -19,19 +24,15 @@ export const useAuthStore = defineStore('auth', () => {
       token.value = data.token
       usuario.value = data.usuario
     } else {
-      const nomesPorPerfil = {
-        DIRECAO: 'Direção Geral - Paróquia N. Sra. do Rosário',
-        COORDENACAO: `Coordenação (${equipeCoordenada || 'Anjos'})`,
-        SAUDE: 'Equipe de Saúde / Enfermagem',
-      }
-
-      token.value = 'mock.jwt.token.acampamento.2026'
+      token.value = 'mock.jwt.token.acampamento.saas.2026'
       usuario.value = {
-        id: 'usr-001',
-        nome: nomesPorPerfil[perfil],
+        id: `usr-${paroquiaIdSelecionada}-${modalidade.toLowerCase()}`,
+        nome: `Direção ${modalidade}`,
         email,
-        perfil,
-        equipeCoordenada: perfil === 'COORDENACAO' ? (equipeCoordenada || 'ANJOS') : null,
+        perfil: 'DIRECAO',
+        paroquiaId: paroquiaIdSelecionada,
+        paroquiaNome,
+        modalidade, // Ex: 'FAC', 'JOAM', 'MIRIM', 'JUVENIL', 'SENIOR', 'ACAMPA_CASAIS', 'ACAMPA_2'
       }
     }
 
@@ -49,10 +50,9 @@ export const useAuthStore = defineStore('auth', () => {
   return {
     token,
     usuario,
+    paroquiaId,
+    modalidadeAtiva,
     isAuthenticated,
-    isDirecao,
-    isCoordenacao,
-    isSaude,
     login,
     logout,
   }
