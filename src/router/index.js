@@ -80,6 +80,11 @@ const routes = [
         component: () => import('@/views/admin/FinanceiroView.vue'),
       },
       {
+        path: 'relatorios',
+        name: 'Relatorios',
+        component: () => import('@/views/admin/RelatoriosView.vue'),
+      },
+      {
         path: 'banco-servos',
         name: 'BancoServos',
         component: () => import('@/views/admin/BancoServosView.vue'),

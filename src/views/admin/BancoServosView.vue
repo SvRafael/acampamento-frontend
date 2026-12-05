@@ -78,7 +78,6 @@
               </div>
             </td>
 
-            <!-- Coluna 1: Acampamentos que FEZ -->
             <td>
               <div class="d-flex flex-wrap ga-1">
                 <v-chip size="x-small" color="primary" variant="flat" class="font-weight-bold">
@@ -98,7 +97,6 @@
               </div>
             </td>
 
-            <!-- Coluna 2: Todos os Acampamentos que SERVIU (Todas as Paróquias do CPF) -->
             <td>
               <div class="d-flex flex-wrap ga-1">
                 <v-chip
@@ -168,7 +166,7 @@
       </v-table>
     </v-card>
 
-    <!-- Modal 1: Histórico Geral Completo (Acampamentos que Fez e Serviu) -->
+    <!-- Modal 1: Histórico Geral Completo -->
     <v-dialog v-model="dialogHistorico" max-width="820" scrollable>
       <v-card v-if="pessoaHistorico">
         <div class="bg-secondary pa-4 text-white d-flex justify-space-between align-center">
@@ -192,7 +190,6 @@
         </div>
 
         <v-card-text class="pa-5">
-          <!-- Resumo Numérico -->
           <v-row class="mb-4">
             <v-col cols="12" sm="4">
               <v-card variant="outlined" class="pa-3 text-center bg-background">
@@ -220,7 +217,6 @@
             </v-col>
           </v-row>
 
-          <!-- Seção 1: Acampamentos que FEZ (Campista) -->
           <div class="text-subtitle-2 font-weight-bold text-primary mb-2 d-flex align-center">
             <v-icon icon="mdi-account-school" size="18" class="mr-2" />
             1. Acampamentos que Fez (Como Campista)
@@ -268,7 +264,6 @@
             </tbody>
           </v-table>
 
-          <!-- Seção 2: Todos os Acampamentos que SERVIU -->
           <div class="text-subtitle-2 font-weight-bold text-primary mb-2 d-flex align-center">
             <v-icon icon="mdi-account-hard-hat" size="18" class="mr-2" />
             2. Todos os Acampamentos em que Serviu (Todas as Paróquias)
@@ -326,7 +321,6 @@
             </tbody>
           </v-table>
 
-          <!-- Histórico Legado -->
           <div v-if="historicoDetalhado.legadoEquipes.length > 0" class="mt-3">
             <div class="text-caption font-weight-bold text-medium-emphasis mb-1">
               Histórico Anterior ao Sistema:
@@ -378,22 +372,30 @@
             Passaporte encontrado! Esta pessoa já possui cadastro em outra paróquia — os dados e o histórico dela foram carregados para vincular à <strong>{{ acampaStore.paroquiaAtiva?.nome }}</strong>.
           </v-alert>
 
-          <v-form @submit.prevent="salvarServo">
+          <v-form ref="formServoRef" @submit.prevent="salvarServo">
             <v-row>
               <v-col cols="12" sm="5">
                 <v-text-field
-                  v-model="formServo.cpf"
+                  :model-value="formServo.cpf"
                   label="CPF *"
+                  maxlength="14"
+                  :rules="[regraCpfObrigatorio]"
                   required
                   append-inner-icon="mdi-magnify"
-                  hint="Clique na lupa para buscar CPF existente"
+                  hint="Digite o CPF para buscar"
                   persistent-hint
+                  @update:model-value="(v) => (formServo.cpf = mascaraCpf(v))"
                   @click:append-inner="verificarCpfPassaporte"
                   @blur="verificarCpfPassaporte"
                 />
               </v-col>
               <v-col cols="12" sm="7">
-                <v-text-field v-model="formServo.nomeCompleto" label="Nome Completo *" required />
+                <v-text-field
+                  v-model="formServo.nomeCompleto"
+                  label="Nome Completo *"
+                  :rules="[(v) => !!v?.trim() || 'Informe o nome completo']"
+                  required
+                />
               </v-col>
               <v-col cols="12" sm="4">
                 <v-select
@@ -407,7 +409,14 @@
                 />
               </v-col>
               <v-col cols="12" sm="4">
-                <v-text-field v-model="formServo.whatsapp" label="WhatsApp *" required />
+                <v-text-field
+                  :model-value="formServo.whatsapp"
+                  label="WhatsApp *"
+                  maxlength="15"
+                  :rules="[regraTelefoneObrigatorio]"
+                  required
+                  @update:model-value="(v) => (formServo.whatsapp = mascaraTelefone(v))"
+                />
               </v-col>
               <v-col cols="12" sm="4">
                 <v-text-field v-model="formServo.dataNascimento" label="Data Nascimento" type="date" />
@@ -437,10 +446,18 @@
                   label="Histórico anterior ao sistema (separado por vírgula)"
                 />
               </v-col>
-              <v-col cols="12">
+              <v-col cols="12" sm="6">
                 <v-checkbox
                   v-model="formServo.concluiuCasais"
-                  label="Já concluiu o Acampamento de Casais"
+                  label="Concluiu Acampamento de Casais"
+                  color="primary"
+                  hide-details
+                />
+              </v-col>
+              <v-col cols="12" sm="6">
+                <v-checkbox
+                  v-model="formServo.usoImagemAceito"
+                  label="Autoriza uso de imagem e voz"
                   color="primary"
                   hide-details
                 />
@@ -465,10 +482,19 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
+import {
+  mascaraCpf,
+  mascaraTelefone,
+  validarCpf,
+  regraCpfObrigatorio,
+} from '@/utils/validadores'
 
 const acampaStore = useAcampamentoStore()
 const busca = ref('')
 const filtroOrigem = ref('TODOS')
+
+const regraTelefoneObrigatorio = (v) =>
+  (!!v && v.replace(/\D/g, '').length >= 10) || 'Informe um WhatsApp válido com DDD'
 
 const pessoasFiltradas = computed(() => {
   const termo = (busca.value || '').toLowerCase().trim()
@@ -503,7 +529,6 @@ const pessoasFiltradas = computed(() => {
   })
 })
 
-// Modal Histórico Completo
 const dialogHistorico = ref(false)
 const pessoaHistorico = ref(null)
 
@@ -526,7 +551,7 @@ function abrirModalHistorico(pessoa) {
   dialogHistorico.value = true
 }
 
-// Modal Cadastro / Importação por CPF / Edição
+const formServoRef = ref(null)
 const dialogServo = ref(false)
 const formServo = ref({})
 const historicoTexto = ref('')
@@ -544,6 +569,7 @@ function abrirModalNovoServo() {
     tipoSanguineo: '',
     talentos: '',
     concluiuCasais: false,
+    usoImagemAceito: true,
     lgpdAceito: true,
   }
   historicoTexto.value = ''
@@ -551,23 +577,36 @@ function abrirModalNovoServo() {
 }
 
 function verificarCpfPassaporte() {
-  if (formServo.value.id || !formServo.value.cpf) return
+  formServo.value.cpf = mascaraCpf(formServo.value.cpf)
+  if (formServo.value.id || !validarCpf(formServo.value.cpf)) return
+
   const existente = acampaStore.buscarPessoaPorCpf(formServo.value.cpf)
   if (existente) {
     passaporteImportado.value = true
-    formServo.value = { ...existente }
+    formServo.value = {
+      ...existente,
+      cpf: mascaraCpf(existente.cpf),
+      whatsapp: mascaraTelefone(existente.whatsapp),
+    }
     historicoTexto.value = (existente.historicoEquipes || []).join(', ')
   }
 }
 
 function abrirModalEditarServo(pessoa) {
   passaporteImportado.value = false
-  formServo.value = { ...pessoa }
+  formServo.value = {
+    ...pessoa,
+    cpf: mascaraCpf(pessoa.cpf),
+    whatsapp: mascaraTelefone(pessoa.whatsapp),
+  }
   historicoTexto.value = (pessoa.historicoEquipes || []).join(', ')
   dialogServo.value = true
 }
 
-function salvarServo() {
+async function salvarServo() {
+  const { valid } = await formServoRef.value.validate()
+  if (!valid) return
+
   const historicoEquipes = historicoTexto.value
     .split(',')
     .map((s) => s.trim())

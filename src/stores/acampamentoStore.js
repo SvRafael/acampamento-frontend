@@ -10,24 +10,38 @@ import { useAuthStore } from '@/stores/authStore'
 const STORAGE_KEY = 'acampamento_saas_v8'
 
 const dadosIniciais = {
-  paroquias: [
-    {
-      id: 'par-rosario-pompeia',
-      nome: 'Paróquia Nossa Senhora do Rosário',
-      cidade: 'Pompeia/SP',
-      diocese: 'Diocese de Marília',
-      plano: 'PAROQUIA_COMPLETA',
-      limiteFrentes: null,
-    },
-    {
-      id: 'par-saobento-marilia',
-      nome: 'Paróquia São Bento',
-      cidade: 'Marília/SP',
-      diocese: 'Diocese de Marília',
-      plano: 'FRENTE_UNICA',
-      limiteFrentes: 1,
-    },
-  ],
+    paroquias: [
+        {
+            id: 'par-rosario-pompeia',
+            nome: 'Paróquia Nossa Senhora do Rosário',
+            cidade: 'Pompeia/SP',
+            diocese: 'Diocese de Marília',
+            plano: 'PAROQUIA_COMPLETA',
+            limiteFrentes: null,
+            configRecebimento: {
+                gateway: 'ASAAS',
+                chavePix: 'secretaria@paroquiarosario.org.br',
+                apiToken: 'asaas_prod_************************',
+                repassarTaxaCartao: true,
+                maxParcelasCartao: 6,
+            },
+        },
+        {
+            id: 'par-saobento-marilia',
+            nome: 'Paróquia São Bento',
+            cidade: 'Marília/SP',
+            diocese: 'Diocese de Marília',
+            plano: 'FRENTE_UNICA',
+            limiteFrentes: 1,
+            configRecebimento: {
+                gateway: 'MERCADO_PAGO',
+                chavePix: '',
+                apiToken: '',
+                repassarTaxaCartao: true,
+                maxParcelasCartao: 4,
+            },
+        },
+   ],
   modalidadesParoquia: [
     ...MODALIDADES_PADRAO.map((m) => ({ ...m, paroquiaId: 'par-rosario-pompeia' })),
     // São Bento começa apenas com FAC (1/1 no plano Frente Única) para testar o upgrade
@@ -1553,6 +1567,15 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     return comprovante
   }
 
+  function atualizarConfigRecebimentoParoquia(dadosRecebimento) {
+    const p = paroquias.value.find((item) => item.id === paroquiaAtivaId.value)
+    if (!p) return
+    p.configRecebimento = {
+      ...(p.configRecebimento || {}),
+      ...dadosRecebimento,
+    }
+  }
+
   return {
     paroquias,
     paroquiaAtivaId,
@@ -1604,5 +1627,6 @@ export const useAcampamentoStore = defineStore('acampamento', () => {
     adicionarMovimentacaoFinanceira,
     consultarInscricaoParaPagamento,
     registrarPagamentoOnline,
+    atualizarConfigRecebimentoParoquia
   }
 })

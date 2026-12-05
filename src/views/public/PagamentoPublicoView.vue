@@ -43,7 +43,7 @@
 
       <!-- Fluxo Principal de Consulta e Pagamento -->
       <v-card-text v-else class="pa-5 pa-sm-7">
-        <!-- ETAPA 1: BUSCA POR CPF (PROTEGIDA PELA LGPD) -->
+        <!-- ETAPA 1: BUSCA POR CPF -->
         <v-card variant="outlined" class="pa-4 mb-5 bg-background">
           <div class="text-subtitle-2 font-weight-bold text-secondary mb-1">
             1. Localize sua Inscrição pelo CPF
@@ -52,15 +52,15 @@
             Por segurança e conformidade com a LGPD, a consulta é realizada exclusivamente pelo seu CPF.
           </p>
 
-          <v-row align="center" dense>
+          <v-row align="start" dense>
             <v-col cols="12" sm="8">
               <v-text-field
                 :model-value="cpfDigitado"
                 label="Digite seu CPF (000.000.000-00)"
                 prepend-inner-icon="mdi-card-account-details-outline"
                 maxlength="14"
-                hide-details
-                @update:model-value="aoDigitarCpf"
+                :rules="[regraCpfObrigatorio]"
+                @update:model-value="(v) => (cpfDigitado = mascaraCpf(v))"
                 @keyup.enter="consultarCpf"
               />
             </v-col>
@@ -70,7 +70,7 @@
                 block
                 size="large"
                 prepend-icon="mdi-magnify"
-                :disabled="cpfDigitado.replace(/\D/g, '').length < 11"
+                :disabled="!validarCpf(cpfDigitado)"
                 @click="consultarCpf"
               >
                 Consultar
@@ -90,7 +90,7 @@
           </v-alert>
         </v-card>
 
-        <!-- Se houver mais de um vínculo no mesmo CPF (ex: Servo + Campista) -->
+        <!-- Se houver mais de um vínculo no mesmo CPF -->
         <div v-if="inscricoesEncontradas.length > 1" class="mb-4">
           <div class="text-caption font-weight-bold text-secondary mb-1">
             Encontramos mais de uma inscrição vinculada a este CPF. Selecione qual deseja pagar:
@@ -206,7 +206,6 @@
 
           <!-- ETAPA 2 & 3: ESCOLHA DO VALOR (INTEGRAL / PARCIAL) E FORMA DE PAGAMENTO -->
           <div v-else>
-            <!-- Etapa 2: Quanto pagar agora -->
             <div class="text-subtitle-2 font-weight-bold text-secondary mb-2">
               2. Escolha o Valor que Deseja Pagar Agora
             </div>
@@ -262,7 +261,6 @@
               </v-row>
             </v-card>
 
-            <!-- Etapa 3: Forma de Pagamento -->
             <div class="text-subtitle-2 font-weight-bold text-secondary mb-2 mt-4">
               3. Selecione a Forma de Pagamento
             </div>
@@ -291,7 +289,6 @@
                 Escaneie o QR Code no aplicativo do seu banco ou copie o código Pix abaixo. A confirmação é automática.
               </p>
 
-              <!-- QR Code Visual -->
               <div class="d-inline-block pa-3 bg-white rounded border mb-3">
                 <svg width="160" height="160" viewBox="0 0 160 160" aria-label="QR Code Pix">
                   <rect width="160" height="160" fill="#FFFFFF" />
@@ -434,6 +431,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAcampamentoStore } from '@/stores/acampamentoStore'
+import {
+  mascaraCpf,
+  validarCpf,
+  regraCpfObrigatorio,
+} from '@/utils/validadores'
 
 const route = useRoute()
 const acampaStore = useAcampamentoStore()
@@ -472,20 +474,10 @@ const cartao = ref({
 const snackbar = ref(false)
 const textoSnackbar = ref('')
 
-function formatarCpfInput(valor) {
-  const digitos = (valor || '').replace(/\D/g, '').slice(0, 11)
-  if (digitos.length <= 3) return digitos
-  if (digitos.length <= 6) return `${digitos.slice(0, 3)}.${digitos.slice(3)}`
-  if (digitos.length <= 9) return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6)}`
-  return `${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`
-}
-
-function aoDigitarCpf(novoValor) {
-  cpfDigitado.value = formatarCpfInput(novoValor)
-}
-
 function consultarCpf() {
-  if (!edicaoAtual.value) return
+  cpfDigitado.value = mascaraCpf(cpfDigitado.value)
+  if (!edicaoAtual.value || !validarCpf(cpfDigitado.value)) return
+
   buscaRealizada.value = true
   ultimoComprovante.value = null
   inscricoesEncontradas.value = acampaStore.consultarInscricaoParaPagamento(
@@ -526,7 +518,6 @@ const valorValido = computed(() => {
   )
 })
 
-// Taxa de parcelamento repassada ao pagador (1x sem juros; 2x a 6x com acréscimo de 2.49% a.m.)
 const opcoesParcelamento = computed(() => {
   const base = valorLiquidoSelecionado.value
   return [1, 2, 3, 4, 5, 6].map((n) => {
@@ -579,7 +570,6 @@ function finalizarTransacao(forma, parcelas, valorCobrado) {
       parcelas,
     })
 
-    // Recarrega os saldos atualizados na tela
     inscricoesEncontradas.value = acampaStore.consultarInscricaoParaPagamento(
       edicaoAtual.value.id,
       cpfDigitado.value
@@ -617,7 +607,7 @@ function labelStatus(status) {
 
 onMounted(() => {
   if (route.query.cpf) {
-    cpfDigitado.value = formatarCpfInput(String(route.query.cpf))
+    cpfDigitado.value = mascaraCpf(String(route.query.cpf))
     consultarCpf()
   }
 })
