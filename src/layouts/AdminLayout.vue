@@ -263,7 +263,7 @@ const itensMenu = [
   { title: 'Campistas & Saúde', icon: 'mdi-account-school', to: '/app/campistas' },
   { title: 'Formações e Presença', icon: 'mdi-calendar-check', to: '/app/formacoes' },
   { title: 'Financeiro & Caixa', icon: 'mdi-cash-register', to: '/app/financeiro' },
-  { title: '"Relatórios & Exportação', icon: 'mdi-file-chart', to: '/app/relatorios' },
+  { title: 'Relatórios & Exportação', icon: 'mdi-file-chart', to: '/app/relatorios' },
   { title: 'Banco Único de Servos', icon: 'mdi-database-account', to: '/app/banco-servos' },
   { title: 'Configurações', icon: 'mdi-cog', to: '/app/configuracoes' },
 ]
