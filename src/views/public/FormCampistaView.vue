@@ -1,5 +1,5 @@
 <template>
-  <v-container class="py-6" style="max-width: 880px;">
+  <v-container class="py-6" style="max-width: 880px">
     <v-card class="overflow-hidden" elevation="4">
       <!-- Cabeçalho -->
       <div class="bg-secondary pa-6 text-white">
@@ -8,20 +8,20 @@
         </div>
         <h1 class="text-h5 font-weight-bold">{{ edicaoAtual?.nome }}</h1>
         <p class="text-body-2 text-blue-lighten-4 mt-1">
-          Frente: {{ edicaoAtual?.modalidade }} • Local: {{ edicaoAtual?.localEvento }} •
-          Taxa: R$ {{ Number(edicaoAtual?.taxaCampista || 0).toFixed(2) }}
+          Frente: {{ edicaoAtual?.modalidade }} • Local: {{ edicaoAtual?.localEvento }} • Taxa: R$
+          {{ Number(edicaoAtual?.taxaCampista || 0).toFixed(2) }}
         </p>
       </div>
 
       <!-- Tela de Confirmação -->
       <v-card-text v-if="concluido" class="pa-8 text-center">
         <v-icon icon="mdi-check-circle" color="success" size="68" class="mb-3" />
-        <h2 class="text-h5 font-weight-bold text-secondary">
-          Inscrição Realizada com Sucesso!
-        </h2>
+        <h2 class="text-h5 font-weight-bold text-secondary">Inscrição Realizada com Sucesso!</h2>
         <p class="text-body-1 mt-2">
           Inscrição <strong>#{{ inscricaoGerada?.numeroInscricao }}</strong> registrada para
-          <strong>{{ inscricaoGerada?.nomeCompleto }}</strong> no <strong>{{ edicaoAtual?.nome }}</strong>.
+          <strong>{{ inscricaoGerada?.nomeCompleto }}</strong> no
+          <strong>{{ edicaoAtual?.nome }}</strong
+          >.
         </p>
         <p class="text-body-2 text-medium-emphasis mt-2">
           Acompanhe as orientações da secretaria paroquial pelo WhatsApp cadastrado.
@@ -112,10 +112,7 @@
           </v-col>
 
           <v-col cols="12" sm="6">
-            <v-text-field
-              v-model="form.escola"
-              label="Escola / Série ou Faculdade"
-            />
+            <v-text-field v-model="form.escola" label="Escola / Série ou Faculdade" />
           </v-col>
         </v-row>
 
@@ -171,14 +168,22 @@
 
         <v-divider class="my-4" />
 
-        <h3 class="text-subtitle-1 font-weight-bold text-primary mb-3">
-          3. Caminhada Cristã
-        </h3>
+        <h3 class="text-subtitle-1 font-weight-bold text-primary mb-3">3. Caminhada Cristã</h3>
         <div class="d-flex flex-wrap ga-4 mb-2">
           <v-checkbox v-model="form.sacramentos" label="Batizado" value="Batismo" hide-details />
-          <v-checkbox v-model="form.sacramentos" label="1ª Eucaristia" value="1ª Eucaristia" hide-details />
+          <v-checkbox
+            v-model="form.sacramentos"
+            label="1ª Eucaristia"
+            value="1ª Eucaristia"
+            hide-details
+          />
           <v-checkbox v-model="form.sacramentos" label="Crismado" value="Crisma" hide-details />
-          <v-checkbox v-model="form.fezMirim" label="Já fez Acampamento Mirim" color="primary" hide-details />
+          <v-checkbox
+            v-model="form.fezMirim"
+            label="Já fez Acampamento Mirim"
+            color="primary"
+            hide-details
+          />
         </div>
 
         <v-divider class="my-4" />
@@ -231,19 +236,48 @@
             class="mt-2"
           >
             <v-col cols="12" sm="4">
-              <v-text-field v-model="med.nome" label="Nome do Remédio" density="compact" hide-details />
+              <v-text-field
+                v-model="med.nome"
+                label="Nome do Remédio"
+                density="compact"
+                hide-details
+              />
             </v-col>
             <v-col cols="4" sm="2">
-              <v-text-field v-model="med.manha" label="Manhã" placeholder="08:00" density="compact" hide-details />
+              <v-text-field
+                v-model="med.manha"
+                label="Manhã"
+                placeholder="08:00"
+                density="compact"
+                hide-details
+              />
             </v-col>
             <v-col cols="4" sm="2">
-              <v-text-field v-model="med.tarde" label="Tarde" placeholder="14:00" density="compact" hide-details />
+              <v-text-field
+                v-model="med.tarde"
+                label="Tarde"
+                placeholder="14:00"
+                density="compact"
+                hide-details
+              />
             </v-col>
             <v-col cols="3" sm="3">
-              <v-text-field v-model="med.noite" label="Noite" placeholder="21:00" density="compact" hide-details />
+              <v-text-field
+                v-model="med.noite"
+                label="Noite"
+                placeholder="21:00"
+                density="compact"
+                hide-details
+              />
             </v-col>
             <v-col cols="1" class="text-right">
-              <v-btn icon="mdi-delete" size="x-small" color="error" variant="text" @click="removerMedicamento(idx)" />
+              <v-btn
+                icon="mdi-delete"
+                size="x-small"
+                color="error"
+                variant="text"
+                @click="removerMedicamento(idx)"
+              />
             </v-col>
           </v-row>
         </v-card>
@@ -254,24 +288,23 @@
             5. Autorizações do Responsável Legal (LGPD & Direito de Imagem)
           </div>
 
-          <v-checkbox
-            v-model="form.usoImagemAceito"
-            color="primary"
-            hide-details
-            class="mb-2"
-          >
+          <v-checkbox v-model="form.usoImagemAceito" color="primary" hide-details class="mb-2">
             <template #label>
               <span class="text-body-2">
-                <strong>[Opcional]</strong> Autorizo o uso gratuito da imagem e voz do(a) campista em registros
-                fotográficos e vídeos pastorais da paróquia, nos termos do
+                <strong>[Opcional]</strong> Autorizo o uso gratuito da imagem e voz do(a) campista
+                em registros fotográficos e vídeos pastorais da paróquia, nos termos do
                 <router-link
-                  :to="{ name: 'TermosLgpd', query: { edicaoId: edicaoAtual?.id }, hash: '#direito-imagem' }"
+                  :to="{
+                    name: 'TermosLgpd',
+                    query: { edicaoId: edicaoAtual?.id },
+                    hash: '#direito-imagem',
+                  }"
                   target="_blank"
                   class="text-primary font-weight-bold"
                   @click.stop
                 >
-                  Termo de Direito de Imagem
-                </router-link>.
+                  Termo de Direito de Imagem </router-link
+                >.
               </span>
             </template>
           </v-checkbox>
@@ -284,16 +317,20 @@
           >
             <template #label>
               <span class="text-body-2">
-                <strong>[Obrigatório] *</strong> Declaro ser responsável legal pelo(a) inscrito(a), autorizo sua
-                participação e atendimento médico emergencial, e concordo com os
+                <strong>[Obrigatório] *</strong> Declaro ser responsável legal pelo(a) inscrito(a),
+                autorizo sua participação e atendimento médico emergencial, e concordo com os
                 <router-link
-                  :to="{ name: 'TermosLgpd', query: { edicaoId: edicaoAtual?.id }, hash: '#politica-lgpd' }"
+                  :to="{
+                    name: 'TermosLgpd',
+                    query: { edicaoId: edicaoAtual?.id },
+                    hash: '#politica-lgpd',
+                  }"
                   target="_blank"
                   class="text-primary font-weight-bold"
                   @click.stop
                 >
-                  Termos de Uso e Política de Privacidade (LGPD)
-                </router-link>.
+                  Termos de Uso e Política de Privacidade (LGPD) </router-link
+                >.
               </span>
             </template>
           </v-checkbox>
@@ -315,78 +352,90 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useRoute } from 'vue-router'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { TAMANHOS_CAMISETA } from '@/domain/regrasAcampamento'
-import {
-  mascaraCpf,
-  mascaraTelefone,
-  regraCpfOpcional,
-} from '@/utils/validadores'
+import { ref, onMounted } from "vue";
+import { useRoute } from "vue-router";
+import { publicoApi } from "@/services/api";
+import { TAMANHOS_CAMISETA } from "@/domain/regrasAcampamento";
+import { mascaraCpf, mascaraTelefone, regraCpfOpcional } from "@/utils/validadores";
 
-const route = useRoute()
-const acampaStore = useAcampamentoStore()
+const route = useRoute();
+const edicaoAtual = ref(null);
+const paroquiaEdicao = ref(null);
+const carregando = ref(true);
+const enviando = ref(false);
+const erroApi = ref("");
 
-const edicaoAtual = computed(
-  () => acampaStore.edicoes.find((e) => e.id === route.params.edicaoId) || acampaStore.edicaoAtiva
-)
-
-const paroquiaEdicao = computed(
-  () => acampaStore.paroquias.find((p) => p.id === edicaoAtual.value?.paroquiaId) || acampaStore.paroquiaAtiva
-)
-
-const formRef = ref(null)
-const concluido = ref(false)
-const inscricaoGerada = ref(null)
+const formRef = ref(null);
+const concluido = ref(false);
+const inscricaoGerada = ref(null);
 
 const regraTelefoneObrigatorio = (v) =>
-  (!!v && v.replace(/\D/g, '').length >= 10) || 'Informe um WhatsApp válido com DDD'
+  (!!v && v.replace(/\D/g, "").length >= 10) || "Informe um WhatsApp válido com DDD";
 
-const regraTelefoneOpcional = (v) =>
-  !v || v.replace(/\D/g, '').length >= 10 || 'Telefone inválido'
+const regraTelefoneOpcional = (v) => !v || v.replace(/\D/g, "").length >= 10 || "Telefone inválido";
 
 const form = ref({
-  nomeCompleto: '',
-  cpf: '',
-  dataNascimento: '',
-  sexo: 'M',
-  celularCampista: '',
-  redeSocial: '',
-  nomePai: '',
-  nomeMae: '',
-  responsavelNome: '',
-  responsavelRg: '',
-  telefoneResponsavel: '',
-  escola: '',
+  nomeCompleto: "",
+  cpf: "",
+  dataNascimento: "",
+  sexo: "M",
+  celularCampista: "",
+  redeSocial: "",
+  nomePai: "",
+  nomeMae: "",
+  responsavelNome: "",
+  responsavelRg: "",
+  telefoneResponsavel: "",
+  escola: "",
   sacramentos: [],
   fezMirim: false,
-  tamanhoCamiseta: 'M',
-  familiarTrabalhando: '',
+  tamanhoCamiseta: "M",
+  familiarTrabalhando: "",
   possuiAlertaMedico: false,
-  descricaoMedica: '',
+  descricaoMedica: "",
   medicamentosContinuos: [],
   usoImagemAceito: false,
   autorizacaoAceita: false,
-})
+});
+
+onMounted(async () => {
+  try {
+    const dados = await publicoApi.obterEdicao(route.params.edicaoId);
+    edicaoAtual.value = dados;
+    paroquiaEdicao.value = {
+      id: dados.paroquiaId,
+      nome: dados.paroquiaNome,
+      cidade: dados.paroquiaCidade,
+    };
+  } catch (err) {
+    erroApi.value = err.message;
+  } finally {
+    carregando.value = false;
+  }
+});
 
 function adicionarMedicamento() {
-  form.value.medicamentosContinuos.push({ nome: '', manha: '', tarde: '', noite: '' })
+  form.value.medicamentosContinuos.push({ nome: "", manha: "", tarde: "", noite: "" });
 }
 
 function removerMedicamento(index) {
-  form.value.medicamentosContinuos.splice(index, 1)
+  form.value.medicamentosContinuos.splice(index, 1);
 }
 
 async function enviarInscricao() {
-  const { valid } = await formRef.value.validate()
-  if (!valid) return
+  const { valid } = await formRef.value.validate();
+  if (!valid) return;
 
-  const salvo = acampaStore.registrarCampista({
-    edicaoId: edicaoAtual.value?.id,
-    ...form.value,
-  })
-  inscricaoGerada.value = salvo
-  concluido.value = true
+  enviando.value = true;
+  erroApi.value = "";
+  try {
+    const salvo = await publicoApi.inscreverCampista(route.params.edicaoId, form.value);
+    inscricaoGerada.value = salvo;
+    concluido.value = true;
+  } catch (err) {
+    erroApi.value = err.message;
+  } finally {
+    enviando.value = false;
+  }
 }
 </script>

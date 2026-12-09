@@ -1,345 +1,399 @@
 <template>
-  <v-container fluid class="fill-height bg-secondary pa-4">
-    <v-row justify="center" align="center">
-      <v-col cols="12" sm="9" md="6" lg="5">
-        <v-card class="pa-6 pa-sm-8" elevation="8">
-          <div class="text-center mb-5">
-            <v-avatar color="primary" size="60" class="mb-3">
-              <v-icon icon="mdi-cross" size="32" color="white" />
+  <v-app>
+    <v-main class="bg-secondary d-flex align-center py-6 px-3">
+      <v-container style="max-width: 560px">
+        <div class="text-center mb-6">
+          <router-link to="/" class="text-decoration-none d-inline-flex align-center">
+            <v-avatar color="primary" size="42" class="mr-3">
+              <v-icon icon="mdi-fire" color="white" size="24" />
             </v-avatar>
-            <h1 class="text-h5 font-weight-bold text-secondary">
-              Gestão de Acampamentos
-            </h1>
-            <p class="text-body-2 text-medium-emphasis mt-1">
-              Plataforma SaaS Paroquial • Direção Geral
-            </p>
-          </div>
+            <span class="text-h5 font-weight-bold text-white">AcampaGestão</span>
+          </router-link>
+        </div>
 
-          <v-btn-toggle
-            v-model="modoAcesso"
-            color="primary"
-            mandatory
-            divided
-            class="w-100 mb-5 border"
-          >
-            <v-btn value="LOGIN" class="flex-grow-1" prepend-icon="mdi-login">
-              Entrar no Painel
-            </v-btn>
-            <v-btn value="ONBOARDING" class="flex-grow-1" prepend-icon="mdi-plus-box">
-              Cadastrar Nova Frente
-            </v-btn>
-          </v-btn-toggle>
+        <v-card class="rounded-xl overflow-hidden" elevation="10">
+          <v-tabs v-model="abaAtiva" bg-color="primary" color="white" grow>
+            <v-tab value="login" class="font-weight-bold">Entrar no Painel</v-tab>
+            <v-tab value="cadastro" class="font-weight-bold">Criar Acesso (5 Dias Grátis)</v-tab>
+          </v-tabs>
 
-          <!-- ==================== MODO 1: LOGIN EXISTENTE ==================== -->
-          <v-form v-if="modoAcesso === 'LOGIN'" @submit.prevent="entrar">
-            <v-select
-              v-model="paroquiaSelecionada"
-              :items="acampaStore.paroquias"
-              :item-title="(p) => `${p.nome} (${p.cidade})`"
-              item-value="id"
-              label="Paróquia"
-              prepend-inner-icon="mdi-church"
-              class="mb-2"
-              @update:model-value="aoTrocarParoquiaLogin"
-            />
-
-            <v-select
-              v-model="modalidadeSelecionada"
-              :items="modalidadesDaParoquiaLogin"
-              item-title="label"
-              item-value="codigo"
-              label="Frente / Acampamento da Direção"
-              prepend-inner-icon="mdi-tent"
-              class="mb-2"
-              @update:model-value="atualizarSugestaoEmail"
-            />
-
-            <v-text-field
-              v-model="email"
-              label="E-mail da Direção"
-              type="email"
-              prepend-inner-icon="mdi-email-outline"
-              required
-              class="mb-2"
-            />
-
-            <v-text-field
-              v-model="senha"
-              label="Senha"
-              :type="mostrarSenha ? 'text' : 'password'"
-              prepend-inner-icon="mdi-lock-outline"
-              :append-inner-icon="mostrarSenha ? 'mdi-eye-off' : 'mdi-eye'"
-              required
-              class="mb-2"
-              @click:append-inner="mostrarSenha = !mostrarSenha"
-            />
-
-            <v-btn
-              type="submit"
-              color="primary"
-              block
-              size="large"
-              :loading="carregando"
-              class="mt-3"
-              prepend-icon="mdi-login"
-            >
-              Entrar no Painel
-            </v-btn>
-          </v-form>
-
-          <!-- ==================== MODO 2: 1º ACESSO / ASSINATURA SAAS ==================== -->
-          <v-form v-else @submit.prevent="cadastrarEEntrar">
-            <v-select
-              v-model="onboarding.paroquiaId"
-              :items="opcoesParoquiaOnboarding"
-              item-title="titulo"
-              item-value="id"
-              label="Selecione a Paróquia ou Cadastre Nova *"
-              prepend-inner-icon="mdi-church"
-              class="mb-2"
-            />
-
-            <template v-if="onboarding.paroquiaId === 'NOVA_PAROQUIA'">
-              <v-row dense class="mb-2">
-                <v-col cols="12" sm="7">
-                  <v-text-field
-                    v-model="onboarding.novaParoquiaNome"
-                    label="Nome da Paróquia *"
-                    placeholder="Ex: Paróquia Santo Antônio"
-                    required
-                  />
-                </v-col>
-                <v-col cols="12" sm="5">
-                  <v-text-field
-                    v-model="onboarding.novaParoquiaCidade"
-                    label="Cidade/UF *"
-                    placeholder="Ex: Marília/SP"
-                    required
-                  />
-                </v-col>
-              </v-row>
-
-              <v-select
-                v-model="onboarding.planoSelecionado"
-                :items="[
-                  { title: 'Plano Frente Única (1 frente ativa — R$ 82/mês anual)', value: 'FRENTE_UNICA' },
-                  { title: 'Plano Paróquia Completa (Frentes ilimitadas — R$ 189/mês anual)', value: 'PAROQUIA_COMPLETA' },
-                  { title: 'Plano Rede / Forania (Multi-paróquias — R$ 379/mês anual)', value: 'REDE_FORANIA' },
-                ]"
-                label="Plano de Assinatura *"
-                prepend-inner-icon="mdi-crown"
-                class="mb-2"
-              />
-            </template>
-
-            <v-alert
-              v-if="paroquiaExistenteExigeUpgrade"
-              type="warning"
-              variant="tonal"
-              density="compact"
-              class="mb-3 text-caption"
-            >
-              Esta paróquia está atualmente no plano <strong>Frente Única (1/1)</strong>. Ao ativar esta 2ª frente, a assinatura da paróquia será atualizada automaticamente para <strong>Paróquia Completa</strong> (mantendo todo o histórico anterior).
+          <v-card-text class="pa-5 pa-sm-7">
+            <v-alert v-if="erro" type="error" variant="tonal" class="mb-4">
+              {{ erro }}
             </v-alert>
 
-            <v-text-field
-              v-model="onboarding.nomeFrente"
-              label="Nome do Acampamento / Frente *"
-              placeholder="Ex: Acampamento Mariano"
-              prepend-inner-icon="mdi-tent"
-              required
-              class="mb-2"
-            />
+            <!-- ==================== ABA 1: LOGIN ==================== -->
+            <v-form v-if="abaAtiva === 'login'" @submit.prevent="realizarLogin">
+              <v-autocomplete
+                v-model="formLogin.paroquiaIdSelecionada"
+                :items="acampaStore.paroquiasPublicas"
+                item-title="nome"
+                item-value="id"
+                label="Paróquia (Opcional - filtra as frentes)"
+                prepend-inner-icon="mdi-church"
+                :loading="carregandoParoquias"
+                clearable
+              >
+                <template #item="{ props, item }">
+                  <v-list-item v-bind="props" :subtitle="item.raw.cidade" />
+                </template>
+              </v-autocomplete>
 
-            <v-select
-              v-if="onboarding.paroquiaId !== 'NOVA_PAROQUIA'"
-              v-model="onboarding.requisitoCodigo"
-              :items="opcoesRequisitoOnboarding"
-              item-title="label"
-              item-value="codigo"
-              label="Pré-requisito para Servir (Opcional)"
-              prepend-inner-icon="mdi-shield-check-outline"
-              class="mb-2"
-            />
+              <v-select
+                v-if="formLogin.paroquiaIdSelecionada"
+                v-model="formLogin.modalidade"
+                :items="frentesLogin"
+                item-title="label"
+                item-value="codigo"
+                label="Frente / Acampamento"
+                prepend-inner-icon="mdi-compass-outline"
+                clearable
+              />
 
-            <v-text-field
-              v-model="onboarding.email"
-              label="E-mail da Direção desta Frente *"
-              placeholder="Ex: acampamentomariano@gmail.com"
-              type="email"
-              prepend-inner-icon="mdi-email-outline"
-              required
-              class="mb-2"
-            />
+              <v-text-field
+                v-model="formLogin.email"
+                label="E-mail da Direção *"
+                type="email"
+                prepend-inner-icon="mdi-email-outline"
+                required
+              />
 
-            <v-text-field
-              v-model="onboarding.senha"
-              label="Crie uma Senha de Acesso *"
-              type="password"
-              prepend-inner-icon="mdi-lock-outline"
-              required
-              class="mb-2"
-            />
+              <v-text-field
+                v-model="formLogin.senha"
+                label="Senha de Acesso *"
+                prepend-inner-icon="mdi-lock-outline"
+                :type="mostrarSenha ? 'text' : 'password'"
+                :append-inner-icon="mostrarSenha ? 'mdi-eye-off' : 'mdi-eye'"
+                required
+                @click:append-inner="mostrarSenha = !mostrarSenha"
+              />
 
-            <v-btn
-              type="submit"
-              color="primary"
-              block
-              size="large"
-              :loading="carregando"
-              class="mt-3"
-              prepend-icon="mdi-check-decagram"
-            >
-              {{ paroquiaExistenteExigeUpgrade ? 'Fazer Upgrade & Ativar Frente' : 'Ativar Frente e Acessar Painel' }}
-            </v-btn>
-          </v-form>
+              <v-btn
+                type="submit"
+                color="primary"
+                size="large"
+                block
+                class="mt-3 font-weight-bold"
+                :loading="enviando"
+              >
+                Acessar Coordenação
+              </v-btn>
+            </v-form>
 
-          <v-divider class="my-5" />
+            <!-- ==================== ABA 2: ONBOARDING SAAS (5 DIAS GRÁTIS) ==================== -->
+            <v-form v-else @submit.prevent="realizarOnboarding">
+              <v-select
+                v-model="formCadastro.paroquiaIdExistente"
+                :items="opcoesParoquiaCadastro"
+                item-title="label"
+                item-value="value"
+                label="Onde deseja criar este acesso? *"
+                prepend-inner-icon="mdi-church"
+              />
 
-          <div class="d-flex justify-space-between align-center text-caption text-medium-emphasis">
-            <router-link :to="{ name: 'LandingPage' }" class="text-primary text-decoration-none font-weight-bold">
-              ← Conhecer planos e recursos
-            </router-link>
-            <span>Isolamento por Paróquia e Frente</span>
-          </div>
+              <!-- Bloco Nova Paróquia + Plano SaaS -->
+              <template v-if="isNovaParoquia">
+                <v-card variant="tonal" color="primary" class="pa-3 mb-4 rounded-lg">
+                  <div class="d-flex flex-wrap justify-space-between align-center ga-2 mb-2">
+                    <div>
+                      <div class="text-caption font-weight-bold text-uppercase">
+                        Plano Escolhido
+                      </div>
+                      <div class="text-subtitle-2 font-weight-bold">
+                        {{ rotuloPlanoSelecionado }} ({{
+                          formCadastro.cicloCobranca === "ANUAL" ? "Anual" : "Mensal"
+                        }})
+                      </div>
+                    </div>
+                    <v-chip color="success" variant="flat" size="small" class="font-weight-bold">
+                      5 Dias Grátis
+                    </v-chip>
+                  </div>
+
+                  <v-select
+                    v-model="formCadastro.planoSelecionado"
+                    :items="[
+                      {
+                        title: 'Frente Única (1 frente — R$ 79/mês no anual)',
+                        value: 'FRENTE_UNICA',
+                      },
+                      {
+                        title: 'Paróquia Completa (Frentes ilimitadas — R$ 189/mês no anual)',
+                        value: 'PAROQUIA_COMPLETA',
+                      },
+                      {
+                        title: 'Rede / Forania (Múltiplas paróquias — R$ 379/mês no anual)',
+                        value: 'REDE_FORANIA',
+                      },
+                    ]"
+                    label="Plano da Assinatura"
+                    density="compact"
+                    bg-color="white"
+                    hide-details
+                  />
+                </v-card>
+
+                <v-text-field
+                  v-model="formCadastro.novaParoquiaNome"
+                  label="Nome da Paróquia *"
+                  placeholder="Ex.: Paróquia São José Operário"
+                  prepend-inner-icon="mdi-church"
+                  required
+                />
+
+                <v-text-field
+                  v-model="formCadastro.novaParoquiaCidade"
+                  label="Cidade / UF *"
+                  placeholder="Ex.: Pompéia - SP"
+                  prepend-inner-icon="mdi-map-marker-outline"
+                  required
+                />
+              </template>
+
+              <!-- Aviso de upgrade se paróquia existente for FRENTE_UNICA -->
+              <v-alert
+                v-if="exigeUpgradeParoquiaExistente"
+                type="warning"
+                variant="tonal"
+                class="mb-4"
+              >
+                <div class="text-body-2 mb-2">
+                  Esta paróquia está no plano <strong>Frente Única (1/1)</strong>. Para adicionar
+                  outra frente, é necessário migrar para <strong>Paróquia Completa</strong>.
+                </div>
+                <v-checkbox
+                  v-model="formCadastro.confirmarUpgradeSeNecessario"
+                  color="primary"
+                  density="compact"
+                  hide-details
+                  label="Confirmar upgrade automático para Paróquia Completa"
+                />
+              </v-alert>
+
+              <v-combobox
+                v-model="frenteSelecionadaInput"
+                :items="MODALIDADES_PADRAO"
+                item-title="label"
+                item-value="label"
+                label="Nome da Frente / Acampamento *"
+                placeholder="Ex.: FAC, JOAM, Mirim, Acampamento de Casais"
+                prepend-inner-icon="mdi-compass-outline"
+                required
+              />
+
+              <v-select
+                v-model="formCadastro.requisitoCodigo"
+                :items="MODALIDADES_PADRAO"
+                item-title="label"
+                item-value="codigo"
+                label="Pré-requisito de Caminhada (Opcional)"
+                prepend-inner-icon="mdi-shield-check-outline"
+                clearable
+              />
+
+              <v-text-field
+                v-model="formCadastro.email"
+                label="E-mail de Login desta Frente *"
+                type="email"
+                prepend-inner-icon="mdi-email-outline"
+                required
+              />
+
+              <v-text-field
+                v-model="formCadastro.senha"
+                label="Senha de Acesso *"
+                prepend-inner-icon="mdi-lock-outline"
+                :type="mostrarSenha ? 'text' : 'password'"
+                :append-inner-icon="mostrarSenha ? 'mdi-eye-off' : 'mdi-eye'"
+                required
+                @click:append-inner="mostrarSenha = !mostrarSenha"
+              />
+
+              <v-checkbox
+                v-model="irDiretoParaPagamento"
+                color="primary"
+                density="compact"
+                hide-details
+                class="mb-4"
+                label="Quero ativar e pagar a assinatura SaaS agora logo após criar o acesso"
+              />
+
+              <v-btn
+                type="submit"
+                color="primary"
+                size="large"
+                block
+                class="font-weight-bold"
+                :loading="enviando"
+              >
+                {{
+                  isNovaParoquia
+                    ? "Criar Acesso e Iniciar 5 Dias Grátis"
+                    : "Cadastrar Frente na Paróquia"
+                }}
+              </v-btn>
+            </v-form>
+          </v-card-text>
         </v-card>
-      </v-col>
-    </v-row>
-  </v-container>
+
+        <div class="text-center mt-4">
+          <router-link to="/" class="text-caption text-blue-lighten-3 text-decoration-none">
+            ← Voltar para a página inicial
+          </router-link>
+        </div>
+      </v-container>
+    </v-main>
+  </v-app>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
-import { useAuthStore } from '@/stores/authStore'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
+import { ref, computed, watch, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { useAcampamentoStore } from "@/stores/acampamentoStore";
+import { MODALIDADES_PADRAO } from "@/domain/regrasAcampamento";
 
-const router = useRouter()
-const route = useRoute()
-const authStore = useAuthStore()
-const acampaStore = useAcampamentoStore()
+const route = useRoute();
+const router = useRouter();
+const acampaStore = useAcampamentoStore();
 
-const modoAcesso = ref('LOGIN')
-const carregando = ref(false)
+const abaAtiva = ref("login");
+const carregandoParoquias = ref(false);
+const enviando = ref(false);
+const mostrarSenha = ref(false);
+const erro = ref("");
+const irDiretoParaPagamento = ref(false);
+const frenteSelecionadaInput = ref("FAC");
 
-// ==================== MODO LOGIN ====================
-const paroquiaSelecionada = ref('par-rosario-pompeia')
-const modalidadeSelecionada = ref('FAC')
-const email = ref('acampamentofac@gmail.com')
-const senha = ref('12345678')
-const mostrarSenha = ref(false)
+const formLogin = ref({
+  paroquiaIdSelecionada: null,
+  modalidade: null,
+  email: "",
+  senha: "",
+});
 
-const modalidadesDaParoquiaLogin = computed(() =>
-  acampaStore.listarModalidadesDaParoquia(paroquiaSelecionada.value)
-)
-
-function aoTrocarParoquiaLogin(novaParoquiaId) {
-  const lista = acampaStore.listarModalidadesDaParoquia(novaParoquiaId)
-  if (lista.length > 0) {
-    modalidadeSelecionada.value = lista[0].codigo
-    atualizarSugestaoEmail(lista[0].codigo)
-  }
-}
-
-function atualizarSugestaoEmail(mod) {
-  const slug = (mod || 'fac').toLowerCase().replace(/[^a-z0-9]/g, '')
-  email.value = `acampamento${slug}@gmail.com`
-}
-
-async function entrar() {
-  carregando.value = true
-  try {
-    const paroquiaObj = acampaStore.paroquias.find((p) => p.id === paroquiaSelecionada.value)
-    await authStore.login({
-      email: email.value,
-      senha: senha.value,
-      paroquiaIdSelecionada: paroquiaSelecionada.value,
-      paroquiaNome: paroquiaObj ? `${paroquiaObj.nome} - ${paroquiaObj.cidade}` : '',
-      modalidade: modalidadeSelecionada.value,
-    })
-    router.push({ name: 'Dashboard' })
-  } finally {
-    carregando.value = false
-  }
-}
-
-// ==================== MODO ONBOARDING / 1º ACESSO ====================
-const onboarding = ref({
-  paroquiaId: 'NOVA_PAROQUIA',
-  novaParoquiaNome: '',
-  novaParoquiaCidade: '',
-  planoSelecionado: 'PAROQUIA_COMPLETA',
-  nomeFrente: '',
+const formCadastro = ref({
+  paroquiaIdExistente: "NOVA_PAROQUIA",
+  novaParoquiaNome: "",
+  novaParoquiaCidade: "",
+  planoSelecionado: "PAROQUIA_COMPLETA",
+  cicloCobranca: "ANUAL",
+  nomeFrente: "FAC",
   requisitoCodigo: null,
-  email: '',
-  senha: '',
-})
+  descricaoFrente: "",
+  email: "",
+  senha: "",
+  confirmarUpgradeSeNecessario: false,
+});
 
-onMounted(() => {
-  if (route.query.modo === 'onboarding') {
-    modoAcesso.value = 'ONBOARDING'
+const isNovaParoquia = computed(
+  () =>
+    !formCadastro.value.paroquiaIdExistente ||
+    formCadastro.value.paroquiaIdExistente === "NOVA_PAROQUIA",
+);
+
+const opcoesParoquiaCadastro = computed(() => [
+  { label: "+ Cadastrar Nova Paróquia (5 Dias Grátis)", value: "NOVA_PAROQUIA" },
+  ...(acampaStore.paroquiasPublicas || []).map((p) => ({
+    label: `${p.nome} (${p.cidade})`,
+    value: p.id,
+  })),
+]);
+
+const paroquiaExistenteSelecionada = computed(() => {
+  if (isNovaParoquia.value) return null;
+  return (acampaStore.paroquiasPublicas || []).find(
+    (p) => p.id === formCadastro.value.paroquiaIdExistente,
+  );
+});
+
+const exigeUpgradeParoquiaExistente = computed(() => {
+  const p = paroquiaExistenteSelecionada.value;
+  if (!p) return false;
+  return p.plano === "FRENTE_UNICA" && (p.frentes?.length || 0) >= 1;
+});
+
+const frentesLogin = computed(() =>
+  acampaStore.listarModalidadesDaParoquia(formLogin.value.paroquiaIdSelecionada),
+);
+
+const rotuloPlanoSelecionado = computed(() => {
+  if (formCadastro.value.planoSelecionado === "FRENTE_UNICA") return "Frente Única";
+  if (formCadastro.value.planoSelecionado === "REDE_FORANIA") return "Rede / Forania";
+  return "Paróquia Completa";
+});
+
+watch(frenteSelecionadaInput, (val) => {
+  if (typeof val === "object" && val !== null) {
+    formCadastro.value.nomeFrente = val.label || "";
+    formCadastro.value.requisitoCodigo = val.requisitoCodigo || null;
+  } else {
+    formCadastro.value.nomeFrente = val || "";
+  }
+});
+
+watch(
+  () => formLogin.value.paroquiaIdSelecionada,
+  (novoId) => {
+    if (!novoId) {
+      formLogin.value.modalidade = null;
+      return;
+    }
+    const frentes = frentesLogin.value;
+    if (frentes?.length) {
+      formLogin.value.modalidade = frentes[0].codigo;
+    }
+  },
+);
+
+onMounted(async () => {
+  if (route.query.modo === "cadastro") {
+    abaAtiva.value = "cadastro";
   }
   if (route.query.plano) {
-    onboarding.value.planoSelecionado = String(route.query.plano)
+    formCadastro.value.planoSelecionado = String(route.query.plano).toUpperCase();
   }
-})
-
-const opcoesParoquiaOnboarding = computed(() => [
-  { id: 'NOVA_PAROQUIA', titulo: '+ Cadastrar Nova Paróquia (Assinatura SaaS)' },
-  ...acampaStore.paroquias.map((p) => ({
-    id: p.id,
-    titulo: `${p.nome} (${p.cidade})`,
-  })),
-])
-
-const paroquiaExistenteExigeUpgrade = computed(() => {
-  if (onboarding.value.paroquiaId === 'NOVA_PAROQUIA') return false
-  const p = acampaStore.paroquias.find((item) => item.id === onboarding.value.paroquiaId)
-  if (!p) return false
-  const frentes = acampaStore.listarModalidadesDaParoquia(p.id)
-  return (p.plano || 'PAROQUIA_COMPLETA') === 'FRENTE_UNICA' && frentes.length >= 1
-})
-
-const opcoesRequisitoOnboarding = computed(() => [
-  { codigo: null, label: 'Nenhum (Entrada livre, sem pré-requisito)' },
-  ...acampaStore.listarModalidadesDaParoquia(onboarding.value.paroquiaId).map((m) => ({
-    codigo: m.codigo,
-    label: `Exige ter concluído ${m.label}`,
-  })),
-])
-
-async function cadastrarEEntrar() {
-  if (!onboarding.value.nomeFrente || !onboarding.value.email) return
-  if (
-    onboarding.value.paroquiaId === 'NOVA_PAROQUIA' &&
-    (!onboarding.value.novaParoquiaNome || !onboarding.value.novaParoquiaCidade)
-  ) {
-    return
+  if (route.query.ciclo) {
+    formCadastro.value.cicloCobranca = String(route.query.ciclo).toUpperCase();
   }
 
-  carregando.value = true
+  carregandoParoquias.value = true;
   try {
-    const criada = acampaStore.cadastrarFrenteSaas({
-      paroquiaIdExistente: onboarding.value.paroquiaId,
-      novaParoquiaNome: onboarding.value.novaParoquiaNome,
-      novaParoquiaCidade: onboarding.value.novaParoquiaCidade,
-      nomeFrente: onboarding.value.nomeFrente,
-      requisitoCodigo: onboarding.value.requisitoCodigo,
-      planoSelecionado: onboarding.value.planoSelecionado,
-      confirmarUpgradeSeNecessario: true,
-    })
-
-    await authStore.login({
-      email: onboarding.value.email,
-      senha: onboarding.value.senha,
-      paroquiaIdSelecionada: criada.paroquiaId,
-      paroquiaNome: criada.paroquiaNome,
-      modalidade: criada.modalidadeCodigo,
-    })
-
-    router.push({ name: 'Dashboard' })
+    await acampaStore.carregarParoquiasPublicas();
   } finally {
-    carregando.value = false
+    carregandoParoquias.value = false;
+  }
+});
+
+async function realizarLogin() {
+  erro.value = "";
+  enviando.value = true;
+  try {
+    await acampaStore.login(formLogin.value);
+    await router.push("/app/dashboard");
+  } catch (err) {
+    erro.value = err.message || "Credenciais inválidas.";
+  } finally {
+    enviando.value = false;
+  }
+}
+
+async function realizarOnboarding() {
+  erro.value = "";
+  enviando.value = true;
+  try {
+    await acampaStore.onboardingSaas(formCadastro.value);
+    if (irDiretoParaPagamento.value) {
+      await router.push({
+        path: "/app/configuracoes",
+        query: { aba: "assinatura", checkout: "1" },
+      });
+    } else {
+      await router.push("/app/dashboard");
+    }
+  } catch (err) {
+    erro.value = err.message || "Não foi possível criar o acesso.";
+  } finally {
+    enviando.value = false;
   }
 }
 </script>

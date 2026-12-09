@@ -6,16 +6,17 @@
           Financeiro & Livro Caixa — {{ acampaStore.edicaoAtiva?.nome }}
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Controle unificado de taxas de inscrição, doações, cantina e despesas operacionais.
+          Controle unificado de taxas de inscrição, camisetas da equipe, doações e despesas.
         </p>
       </v-col>
 
-      <v-col v-if="!acampaStore.edicaoAtivaEncerrada" cols="12" md="4" class="d-flex justify-md-end">
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-plus-circle"
-          @click="dialogNovoLancamento = true"
-        >
+      <v-col
+        v-if="!acampaStore.edicaoAtivaEncerrada"
+        cols="12"
+        md="4"
+        class="d-flex justify-md-end"
+      >
+        <v-btn color="primary" prepend-icon="mdi-plus-circle" @click="dialogNovoLancamento = true">
           Novo Lançamento
         </v-btn>
       </v-col>
@@ -24,13 +25,13 @@
     <!-- Resumo Financeiro -->
     <v-row class="mb-4">
       <v-col cols="12" sm="6" lg="3">
-        <v-card class="pa-4" style="border-left: 4px solid #16A34A;">
-          <div class="text-caption font-weight-bold text-medium-emphasis">TAXAS RECEBIDAS</div>
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #16a34a">
+          <div class="text-caption font-weight-bold text-medium-emphasis">TAXAS & CAMISETAS</div>
           <div class="text-h6 font-weight-bold text-success mt-1">
             {{
               formatarMoeda(
-                acampaStore.resumoFinanceiro.arrecadadoCampistas +
-                  acampaStore.resumoFinanceiro.arrecadadoEquipe
+                Number(acampaStore.resumoFinanceiro.arrecadadoCampistas || 0) +
+                  Number(acampaStore.resumoFinanceiro.arrecadadoEquipe || 0),
               )
             }}
           </div>
@@ -38,11 +39,17 @@
             Campistas: {{ formatarMoeda(acampaStore.resumoFinanceiro.arrecadadoCampistas) }} |
             Equipe: {{ formatarMoeda(acampaStore.resumoFinanceiro.arrecadadoEquipe) }}
           </div>
+          <div
+            v-if="totalPendenteInscricoes > 0"
+            class="text-caption text-warning font-weight-medium mt-1"
+          >
+            A receber: {{ formatarMoeda(totalPendenteInscricoes) }}
+          </div>
         </v-card>
       </v-col>
 
       <v-col cols="12" sm="6" lg="3">
-        <v-card class="pa-4" style="border-left: 4px solid #0284C7;">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #0284c7">
           <div class="text-caption font-weight-bold text-medium-emphasis">DOAÇÕES / CANTINA</div>
           <div class="text-h6 font-weight-bold text-info mt-1">
             {{ formatarMoeda(acampaStore.resumoFinanceiro.entradasExtras) }}
@@ -52,7 +59,7 @@
       </v-col>
 
       <v-col cols="12" sm="6" lg="3">
-        <v-card class="pa-4" style="border-left: 4px solid #DC2626;">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #dc2626">
           <div class="text-caption font-weight-bold text-medium-emphasis">SAÍDAS / DESPESAS</div>
           <div class="text-h6 font-weight-bold text-error mt-1">
             {{ formatarMoeda(acampaStore.resumoFinanceiro.totalSaidas) }}
@@ -62,7 +69,7 @@
       </v-col>
 
       <v-col cols="12" sm="6" lg="3">
-        <v-card class="pa-4" style="border-left: 4px solid #1E3A8A;">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #1e3a8a">
           <div class="text-caption font-weight-bold text-medium-emphasis">SALDO LÍQUIDO</div>
           <div class="text-h6 font-weight-bold text-primary mt-1">
             {{ formatarMoeda(acampaStore.resumoFinanceiro.saldoLiquido) }}
@@ -111,7 +118,7 @@
               class="text-right font-weight-bold"
               :class="mov.tipo === 'ENTRADA' ? 'text-success' : 'text-error'"
             >
-              {{ mov.tipo === 'ENTRADA' ? '+' : '-' }} {{ formatarMoeda(mov.valor) }}
+              {{ mov.tipo === "ENTRADA" ? "+" : "-" }} {{ formatarMoeda(mov.valor) }}
             </td>
           </tr>
         </tbody>
@@ -125,6 +132,16 @@
           Registrar Entrada ou Saída
         </v-card-title>
         <v-card-text class="mt-2">
+          <v-alert
+            v-if="erroLancamento"
+            type="error"
+            variant="tonal"
+            density="compact"
+            class="mb-3"
+          >
+            {{ erroLancamento }}
+          </v-alert>
+
           <v-form @submit.prevent="salvarLancamento">
             <v-row>
               <v-col cols="6">
@@ -138,12 +155,7 @@
                 />
               </v-col>
               <v-col cols="6">
-                <v-text-field
-                  v-model="novoMov.data"
-                  label="Data"
-                  type="date"
-                  required
-                />
+                <v-text-field v-model="novoMov.data" label="Data" type="date" required />
               </v-col>
             </v-row>
 
@@ -175,6 +187,7 @@
                   label="Valor (R$)"
                   type="number"
                   step="0.01"
+                  min="0.01"
                   prefix="R$"
                   required
                 />
@@ -183,7 +196,7 @@
 
             <div class="d-flex justify-end ga-2 mt-4">
               <v-btn variant="text" @click="dialogNovoLancamento = false">Cancelar</v-btn>
-              <v-btn type="submit" color="primary">Salvar Lançamento</v-btn>
+              <v-btn type="submit" color="primary" :loading="salvando">Salvar Lançamento</v-btn>
             </div>
           </v-form>
         </v-card-text>
@@ -193,31 +206,56 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { CATEGORIAS_FINANCEIRAS, FORMAS_PAGAMENTO } from '@/domain/regrasAcampamento'
+import { ref, computed } from "vue";
+import { useAcampamentoStore } from "@/stores/acampamentoStore";
+import { CATEGORIAS_FINANCEIRAS, FORMAS_PAGAMENTO } from "@/domain/regrasAcampamento";
 
-const acampaStore = useAcampamentoStore()
+const acampaStore = useAcampamentoStore();
 
-const dialogNovoLancamento = ref(false)
+const dialogNovoLancamento = ref(false);
+const salvando = ref(false);
+const erroLancamento = ref("");
+
 const novoMov = ref({
   data: new Date().toISOString().slice(0, 10),
-  tipo: 'SAIDA',
-  categoria: 'Alimentação / Cozinha',
-  descricao: '',
-  formaPagamento: 'Pix',
+  tipo: "SAIDA",
+  categoria: "Alimentação / Cozinha",
+  descricao: "",
+  formaPagamento: "Pix",
   valor: 0,
-})
+});
+
+const totalPendenteInscricoes = computed(
+  () =>
+    Number(acampaStore.resumoFinanceiro.pendenteCampistas || 0) +
+    Number(acampaStore.resumoFinanceiro.pendenteEquipe || 0),
+);
 
 function formatarMoeda(valor) {
-  return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-function salvarLancamento() {
-  if (!novoMov.value.descricao || novoMov.value.valor <= 0) return
-  acampaStore.adicionarMovimentacaoFinanceira({ ...novoMov.value })
-  dialogNovoLancamento.value = false
-  novoMov.value.descricao = ''
-  novoMov.value.valor = 0
+async function salvarLancamento() {
+  erroLancamento.value = "";
+  if (!novoMov.value.descricao.trim() || Number(novoMov.value.valor) <= 0) {
+    erroLancamento.value = "Preencha a descrição e um valor maior que zero.";
+    return;
+  }
+
+  salvando.value = true;
+  try {
+    await acampaStore.adicionarMovimentacao({
+      ...novoMov.value,
+      descricao: novoMov.value.descricao.trim(),
+      valor: Number(novoMov.value.valor),
+    });
+    dialogNovoLancamento.value = false;
+    novoMov.value.descricao = "";
+    novoMov.value.valor = 0;
+  } catch (err) {
+    erroLancamento.value = err?.message || "Não foi possível salvar o lançamento.";
+  } finally {
+    salvando.value = false;
+  }
 }
 </script>

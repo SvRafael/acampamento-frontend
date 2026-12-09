@@ -49,7 +49,7 @@
     <!-- Cards de Indicadores (KPIs) -->
     <v-row class="mb-4">
       <v-col v-if="authStore.isDirecao" cols="12" sm="6" md="4" lg>
-        <v-card class="pa-4 h-100" style="border-left: 4px solid #16A34A;">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #16a34a">
           <div class="text-caption font-weight-bold text-medium-emphasis">TOTAL ARRECADADO</div>
           <div class="text-h5 font-weight-bold text-success mt-1">
             {{ formatarMoeda(acampaStore.resumoFinanceiro.totalArrecadado) }}
@@ -59,7 +59,7 @@
             {{
               formatarMoeda(
                 acampaStore.resumoFinanceiro.pendenteCampistas +
-                  acampaStore.resumoFinanceiro.pendenteEquipe
+                  acampaStore.resumoFinanceiro.pendenteEquipe,
               )
             }}
           </div>
@@ -67,8 +67,10 @@
       </v-col>
 
       <v-col v-if="authStore.isDirecao" cols="12" sm="6" md="4" lg>
-        <v-card class="pa-4 h-100" style="border-left: 4px solid #1E3A8A;">
-          <div class="text-caption font-weight-bold text-medium-emphasis">SALDO LÍQUIDO EM CAIXA</div>
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #1e3a8a">
+          <div class="text-caption font-weight-bold text-medium-emphasis">
+            SALDO LÍQUIDO EM CAIXA
+          </div>
           <div class="text-h5 font-weight-bold text-primary mt-1">
             {{ formatarMoeda(acampaStore.resumoFinanceiro.saldoLiquido) }}
           </div>
@@ -79,7 +81,7 @@
       </v-col>
 
       <v-col cols="12" sm="6" md="4" lg>
-        <v-card class="pa-4 h-100" style="border-left: 4px solid #0284C7;">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #0284c7">
           <div class="text-caption font-weight-bold text-medium-emphasis">CAMPISTAS INSCRITOS</div>
           <div class="text-h5 font-weight-bold text-secondary mt-1">
             {{ acampaStore.campistasEdicaoAtiva.length }} inscritos
@@ -91,19 +93,17 @@
       </v-col>
 
       <v-col cols="12" sm="6" md="4" lg>
-        <v-card class="pa-4 h-100" style="border-left: 4px solid #1E3A8A;">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #1e3a8a">
           <div class="text-caption font-weight-bold text-medium-emphasis">EQUIPE INSCRITOS</div>
           <div class="text-h5 font-weight-bold text-primary mt-1">
             {{ acampaStore.equipeEnriquecidaEdicaoAtiva.length }} inscritos
           </div>
-          <div class="text-caption text-medium-emphasis mt-1">
-            {{ equipePagos }} pagos • {{ equipesComCoordenador }}/14 com coord.
-          </div>
+          <div class="text-caption text-medium-emphasis mt-1">{{ equipePagos }} pagos</div>
         </v-card>
       </v-col>
 
       <v-col cols="12" sm="6" md="4" lg>
-        <v-card class="pa-4 h-100" style="border-left: 4px solid #D97706;">
+        <v-card class="pa-4 h-100" style="border-left: 4px solid #d97706">
           <div class="text-caption font-weight-bold text-medium-emphasis">ALERTAS CRÍTICOS</div>
           <div class="text-h5 font-weight-bold text-warning mt-1">
             {{ acampaStore.alertasCriticos.length }} pendências
@@ -124,7 +124,7 @@
               Distribuição da Equipes de Trabalho
             </h3>
             <v-btn size="small" color="primary" variant="tonal" to="/app/equipes">
-              {{ acampaStore.edicaoAtivaEncerrada ? 'Ver Equipes' : 'Gerenciar Divisão' }}
+              {{ acampaStore.edicaoAtivaEncerrada ? "Ver Equipes" : "Gerenciar Divisão" }}
             </v-btn>
           </div>
 
@@ -149,7 +149,7 @@
                     variant="tonal"
                     class="font-weight-bold"
                   >
-                    {{ eq.temCoordenador ? 'Definido' : 'Pendente' }}
+                    {{ eq.temCoordenador ? "Definido" : "Pendente" }}
                   </v-chip>
                 </td>
                 <td class="text-center">
@@ -179,11 +179,7 @@
             </v-chip>
           </div>
 
-          <v-alert
-            v-if="acampaStore.edicaoAtivaEncerrada"
-            type="info"
-            variant="tonal"
-          >
+          <v-alert v-if="acampaStore.edicaoAtivaEncerrada" type="info" variant="tonal">
             Edição encerrada. Nenhum alerta operacional pendente.
           </v-alert>
 
@@ -195,7 +191,7 @@
             Nenhuma pendência crítica encontrada nesta edição.
           </v-alert>
 
-          <div v-else class="d-flex flex-column ga-2" style="max-height: 490px; overflow-y: auto;">
+          <div v-else class="d-flex flex-column ga-2" style="max-height: 490px; overflow-y: auto">
             <v-alert
               v-for="(alerta, idx) in acampaStore.alertasCriticos"
               :key="idx"
@@ -221,11 +217,13 @@
 
         <v-card-text class="mt-2">
           <p class="text-body-2 mb-3">
-            Ao finalizar este acampamento, os dados ficarão arquivados para consulta histórica (equipes, campistas e caixa) e você poderá iniciar a próxima edição limpa.
+            Ao finalizar este acampamento, os dados ficarão arquivados para consulta histórica
+            (equipes, campistas e caixa) e você poderá iniciar a próxima edição limpa.
           </p>
 
           <v-alert type="info" variant="tonal" density="compact" class="mb-3">
-            <strong>Consolidação Automática:</strong> Todos os servos alocados nas 14 equipes receberão este serviço em seu histórico permanente do Banco Único da Paróquia.
+            <strong>Consolidação Automática:</strong> Todos os servos alocados nas 14 equipes
+            receberão este serviço em seu histórico permanente do Banco Único da Paróquia.
           </v-alert>
 
           <v-checkbox
@@ -252,52 +250,52 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useAuthStore } from '@/stores/authStore'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
+import { ref, computed } from "vue";
+import { useAuthStore } from "@/stores/authStore";
+import { useAcampamentoStore } from "@/stores/acampamentoStore";
 
-const authStore = useAuthStore()
-const acampaStore = useAcampamentoStore()
+const authStore = useAuthStore();
+const acampaStore = useAcampamentoStore();
 
-const snackbar = ref(false)
-const textoSnackbar = ref('')
-const dialogFinalizar = ref(false)
-const promoverCampistas = ref(true)
+const snackbar = ref(false);
+const textoSnackbar = ref("");
+const dialogFinalizar = ref(false);
+const promoverCampistas = ref(true);
 
 const campistasPagos = computed(
-  () => acampaStore.campistasEdicaoAtiva.filter((c) => c.statusPagamento === 'PAGO').length
-)
+  () => acampaStore.campistasEdicaoAtiva.filter((c) => c.statusPagamento === "PAGO").length,
+);
 
 const campistasComAlertaMedico = computed(
-  () => acampaStore.campistasEdicaoAtiva.filter((c) => c.possuiAlertaMedico).length
-)
+  () => acampaStore.campistasEdicaoAtiva.filter((c) => c.possuiAlertaMedico).length,
+);
 
 const equipePagos = computed(
-  () => acampaStore.equipeEnriquecidaEdicaoAtiva.filter((e) => e.statusPagamento === 'PAGO').length
-)
+  () => acampaStore.equipeEnriquecidaEdicaoAtiva.filter((e) => e.statusPagamento === "PAGO").length,
+);
 
 const equipesComCoordenador = computed(
-  () => acampaStore.resumoEquipes.filter((eq) => eq.temCoordenador).length
-)
+  () => acampaStore.resumoEquipes.filter((eq) => eq.temCoordenador).length,
+);
 
 function formatarMoeda(valor) {
-  return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
 function copiarLinkInscricao(tipo) {
-  const url = `${window.location.origin}/inscricao/${tipo}/${acampaStore.edicaoAtiva?.id}`
-  navigator.clipboard.writeText(url)
-  textoSnackbar.value = `Link público de inscrição (${tipo.toUpperCase()}) copiado!`
-  snackbar.value = true
+  const url = `${window.location.origin}/inscricao/${tipo}/${acampaStore.edicaoAtiva?.id}`;
+  navigator.clipboard.writeText(url);
+  textoSnackbar.value = `Link público de inscrição (${tipo.toUpperCase()}) copiado!`;
+  snackbar.value = true;
 }
 
-function confirmarFinalizacao() {
-  const nome = acampaStore.edicaoAtiva?.nome
-  acampaStore.finalizarEdicao(acampaStore.edicaoAtiva?.id, {
+async function confirmarFinalizacao() {
+  const nome = acampaStore.edicaoAtiva?.nome;
+  await acampaStore.finalizarEdicao(acampaStore.edicaoAtiva?.id, {
     promoverCampistasParaServos: promoverCampistas.value,
-  })
-  dialogFinalizar.value = false
-  textoSnackbar.value = `${nome} finalizado com sucesso! Histórico consolidado no Banco da Paróquia.`
-  snackbar.value = true
+  });
+  dialogFinalizar.value = false;
+  textoSnackbar.value = `${nome} finalizado com sucesso! Histórico consolidado no Banco da Paróquia.`;
+  snackbar.value = true;
 }
 </script>

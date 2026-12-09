@@ -1,409 +1,575 @@
 <template>
-  <v-container class="py-6" style="max-width: 860px;">
-    <v-card class="overflow-hidden" elevation="4">
+  <v-container class="py-6" style="max-width: 860px">
+    <v-card v-if="carregando" class="pa-8 text-center">
+      <v-progress-circular indeterminate color="primary" size="48" class="mb-3" />
+      <div class="text-body-1 text-medium-emphasis">Carregando formulário de inscrição...</div>
+    </v-card>
+
+    <v-alert v-else-if="erroCarga" type="error" variant="tonal" class="my-6">
+      {{ erroCarga }}
+    </v-alert>
+
+    <v-alert v-else-if="edicao?.status === 'ENCERRADO'" type="warning" variant="tonal" class="my-6">
+      As inscrições para <strong>{{ edicao?.nome }}</strong> já foram encerradas.
+    </v-alert>
+
+    <v-card v-else-if="inscricaoConcluida" class="pa-6 text-center">
+      <v-icon icon="mdi-check-circle" color="success" size="64" class="mb-3" />
+      <h2 class="text-h5 font-weight-bold text-secondary mb-2">Inscrição de Equipe Enviada!</h2>
+      <p class="text-body-2 text-medium-emphasis mb-2">
+        Seus dados foram registrados para a edição <strong>{{ edicao?.nome }}</strong> ({{
+          edicao?.paroquiaNome
+        }}).
+      </p>
+
+      <v-chip color="primary" variant="tonal" size="large" class="font-weight-bold mb-4">
+        Valor Total da Inscrição: {{ formatarMoeda(resumoPagamento.total) }}
+      </v-chip>
+
+      <v-alert
+        v-if="!elegibilidadeAtual.apto"
+        type="warning"
+        variant="tonal"
+        class="text-left mb-4"
+      >
+        <strong>Aviso de Elegibilidade:</strong> {{ elegibilidadeAtual.motivo }}
+        Sua ficha ficará sinalizada para avaliação da Direção Geral.
+      </v-alert>
+
+      <div class="d-flex flex-wrap justify-center ga-3 mt-4">
+        <v-btn
+          color="primary"
+          size="large"
+          prepend-icon="mdi-cash-fast"
+          :to="`/pagamento/${edicaoId}`"
+        >
+          Ir para Pagamento
+        </v-btn>
+        <v-btn variant="outlined" color="secondary" @click="resetarFormulario">
+          Nova Inscrição
+        </v-btn>
+      </div>
+    </v-card>
+
+    <v-card v-else class="overflow-hidden rounded-lg" elevation="4">
       <div class="bg-secondary pa-6 text-white">
         <div class="text-overline text-blue-lighten-3">
-          FICHA DE INSCRIÇÃO PARA SERVIR NA EQUIPE • {{ paroquiaEdicao?.nome }}
+          {{ edicao?.paroquiaNome }}
+          <span v-if="edicao?.paroquiaCidade">• {{ edicao.paroquiaCidade }}</span>
         </div>
-        <h1 class="text-h5 font-weight-bold">{{ edicaoAtual?.nome }}</h1>
+        <h1 class="text-h5 font-weight-bold">
+          Inscrição para Equipe de Trabalho — {{ edicao?.nome }}
+        </h1>
         <p class="text-body-2 text-blue-lighten-4 mt-1">
-          Frente: {{ edicaoAtual?.modalidade }} • Taxa Equipe: R$ {{ Number(edicaoAtual?.taxaEquipe || 0).toFixed(2) }}
+          <span v-if="edicao?.localEvento">{{ edicao.localEvento }} • </span>
+          Taxa de Equipe: <strong>{{ formatarMoeda(edicao?.taxaEquipe) }}</strong>
+          <span v-if="Number(edicao?.valorCamisetaTema) > 0">
+            • Camiseta Tema: <strong>{{ formatarMoeda(edicao.valorCamisetaTema) }}</strong>
+          </span>
+          <span v-if="Number(edicao?.valorCamisetaServir) > 0">
+            • Camiseta Servir: <strong>{{ formatarMoeda(edicao.valorCamisetaServir) }}</strong>
+          </span>
         </p>
       </div>
 
-      <v-card-text v-if="concluido" class="pa-8 text-center">
-        <v-icon icon="mdi-check-circle" color="success" size="68" class="mb-3" />
-        <h2 class="text-h5 font-weight-bold text-secondary">Ficha de Servo Enviada!</h2>
-        <p class="text-body-1 mt-2">
-          Seus dados foram salvos no Passaporte Único e vinculados ao <strong>{{ edicaoAtual?.nome }}</strong>.
-        </p>
+      <v-card-text class="pa-6">
+        <v-alert v-if="erroEnvio" type="error" variant="tonal" class="mb-4">
+          {{ erroEnvio }}
+        </v-alert>
 
-        <v-btn
-          color="primary"
-          size="large"
-          class="mt-5"
-          prepend-icon="mdi-qrcode"
-          :to="{
-            name: 'PagamentoPublico',
-            params: { edicaoId: edicaoAtual?.id },
-            query: { cpf: form.cpf },
-          }"
+        <v-alert
+          v-if="passaporteEncontrado"
+          type="info"
+          variant="tonal"
+          density="compact"
+          class="mb-4"
         >
-          Efetuar Pagamento da Taxa Agora
-        </v-btn>
-      </v-card-text>
+          Encontramos seu cadastro no Passaporte Único! Seus dados foram preenchidos automaticamente
+          — confira e atualize se necessário.
+        </v-alert>
 
-      <v-form v-else ref="formRef" class="pa-6" @submit.prevent="enviarFichaEquipe">
-        <!-- Busca no Passaporte Único por CPF -->
-        <v-card variant="outlined" class="pa-4 mb-5 bg-background">
-          <div class="text-subtitle-2 font-weight-bold text-secondary mb-2">
-            Já participou ou serviu em algum acampamento? Carregue seus dados pelo CPF:
-          </div>
-          <v-row align="center">
-            <v-col cols="12" sm="8">
+        <v-form ref="formRef" @submit.prevent="enviarInscricao">
+          <div class="text-subtitle-1 font-weight-bold text-secondary mb-3">1. Dados Pessoais</div>
+
+          <v-row>
+            <v-col cols="12" sm="4">
               <v-text-field
-                :model-value="form.cpf"
-                label="Digite seu CPF (000.000.000-00) *"
-                maxlength="14"
-                :rules="[regraCpfObrigatorio]"
+                v-model="form.cpf"
+                label="CPF *"
+                placeholder="000.000.000-00"
+                :loading="buscandoCpf"
+                :rules="[
+                  (v) => !!v?.trim() || 'Informe o CPF',
+                  (v) => v.replace(/\D/g, '').length === 11 || 'CPF deve ter 11 dígitos',
+                ]"
                 required
-                @update:model-value="(v) => (form.cpf = mascaraCpf(v))"
-                @blur="buscarCadastroExistente"
+                @blur="consultarCpfNoPassaporte"
               />
             </v-col>
+
+            <v-col cols="12" sm="8">
+              <v-text-field
+                v-model="form.nomeCompleto"
+                label="Nome Completo *"
+                :rules="[(v) => !!v?.trim() || 'Informe seu nome completo']"
+                required
+              />
+            </v-col>
+
             <v-col cols="12" sm="4">
-              <v-btn
-                color="primary"
-                block
-                size="large"
-                prepend-icon="mdi-magnify"
-                :disabled="!validarCpf(form.cpf)"
-                @click="buscarCadastroExistente"
-              >
-                Buscar Cadastro
-              </v-btn>
+              <v-select
+                v-model="form.sexo"
+                :items="[
+                  { title: 'Masculino', value: 'M' },
+                  { title: 'Feminino', value: 'F' },
+                ]"
+                label="Sexo *"
+                :rules="[(v) => !!v || 'Selecione o sexo']"
+                required
+              />
+            </v-col>
+
+            <v-col cols="12" sm="4">
+              <v-text-field v-model="form.dataNascimento" label="Data de Nascimento" type="date" />
+            </v-col>
+
+            <v-col cols="12" sm="4">
+              <v-text-field
+                v-model="form.whatsapp"
+                label="WhatsApp *"
+                placeholder="(00) 00000-0000"
+                :rules="[(v) => !!v?.trim() || 'Informe o WhatsApp']"
+                required
+              />
+            </v-col>
+
+            <v-col cols="12" sm="6">
+              <v-text-field v-model="form.instagram" label="Instagram" placeholder="@seuusuario" />
+            </v-col>
+
+            <v-col cols="12" sm="6">
+              <v-text-field v-model="form.profissao" label="Profissão / Área de Atuação" />
             </v-col>
           </v-row>
 
-          <v-alert
-            v-if="cadastroEncontrado"
-            type="success"
-            variant="tonal"
-            density="compact"
-            class="mt-3"
-          >
-            Passaporte encontrado! Confira seus dados abaixo e atualize o que mudou.
-          </v-alert>
-        </v-card>
+          <v-divider class="my-5" />
 
-        <h3 class="text-subtitle-1 font-weight-bold text-primary mb-3">1. Dados Pessoais e Saúde</h3>
-        <v-row>
-          <v-col cols="12" md="8">
-            <v-text-field
-              v-model="form.nomeCompleto"
-              label="Nome Completo *"
-              :rules="[(v) => !!v?.trim() || 'Informe o nome completo']"
-              required
-            />
-          </v-col>
-          <v-col cols="12" md="4">
-            <v-select
-              v-model="form.sexo"
-              :items="[
-                { title: 'Masculino (M)', value: 'M' },
-                { title: 'Feminino (F)', value: 'F' },
-              ]"
-              label="Sexo *"
-              required
-            />
-          </v-col>
-          <v-col cols="12" sm="4">
-            <v-text-field
-              v-model="form.dataNascimento"
-              label="Data Nascimento *"
-              type="date"
-              :rules="[(v) => !!v || 'Informe a data de nascimento']"
-              required
-            />
-          </v-col>
-          <v-col cols="12" sm="4">
-            <v-text-field
-              :model-value="form.whatsapp"
-              label="WhatsApp *"
-              maxlength="15"
-              :rules="[regraTelefoneObrigatorio]"
-              required
-              @update:model-value="(v) => (form.whatsapp = mascaraTelefone(v))"
-            />
-          </v-col>
-          <v-col cols="12" sm="4">
-            <v-select
-              v-model="form.tamanhoCamiseta"
-              :items="TAMANHOS_CAMISETA"
-              label="Tamanho da Camiseta"
-            />
-          </v-col>
-          <v-col cols="12" sm="4">
-            <v-text-field v-model="form.instagram" label="Instagram" />
-          </v-col>
-          <v-col cols="12" sm="4">
-            <v-text-field v-model="form.profissao" label="Profissão" />
-          </v-col>
-          <v-col cols="12" sm="4">
-            <v-text-field v-model="form.tipoSanguineo" label="Tipo Sanguíneo" />
-          </v-col>
-          <v-col cols="12">
-            <v-text-field v-model="form.alergias" label="Possui algum tipo de alergia? (insetos, alimentos, remédios)" />
-          </v-col>
-        </v-row>
-
-        <v-divider class="my-4" />
-
-        <h3 class="text-subtitle-1 font-weight-bold text-primary mb-3">2. Caminhada e Acampamentos Concluídos</h3>
-        <v-row>
-          <v-col cols="12" sm="7">
-            <v-select
-              v-model="form.modalidadeNivelMaximo"
-              :items="modalidadesDaParoquia"
-              item-title="label"
-              item-value="codigo"
-              label="Acampamento que VOCÊ JÁ FEZ *"
-              required
-            />
-          </v-col>
-          <v-col cols="12" sm="5" class="d-flex align-center">
-            <v-checkbox
-              v-model="form.concluiuCasais"
-              label="Já fiz Acampa de Casais"
-              color="primary"
-              hide-details
-            />
-          </v-col>
-
-          <v-col cols="12">
-            <div class="d-flex flex-wrap ga-4">
-              <v-checkbox v-model="form.sacramentos" label="Batizado" value="Batismo" hide-details />
-              <v-checkbox v-model="form.sacramentos" label="1ª Eucaristia" value="1ª Eucaristia" hide-details />
-              <v-checkbox v-model="form.sacramentos" label="Crismado" value="Crisma" hide-details />
-            </div>
-          </v-col>
-
-          <v-col cols="12">
-            <v-select
-              v-model="form.cursosSantoAndre"
-              :items="CURSOS_SANTO_ANDRE"
-              label="Cursos da Escola Santo André concluídos"
-              multiple
-              chips
-            />
-          </v-col>
-
-          <v-col cols="12">
-            <v-text-field
-              v-model="form.talentos"
-              label="Algo que gostaria que soubéssemos (toco violão, canto, design, culinária, elétrica...)"
-            />
-          </v-col>
-        </v-row>
-
-        <v-divider class="my-4" />
-
-        <h3 class="text-subtitle-1 font-weight-bold text-primary mb-3">3. Disponibilidade nas Formações e Vínculos</h3>
-        <v-switch
-          v-model="form.servindoOutroAcampamento"
-          label="Está servindo em algum outro acampamento no momento?"
-          color="warning"
-        />
-        <v-text-field
-          v-if="form.servindoOutroAcampamento"
-          v-model="form.qualOutroAcampamento"
-          label="Qual acampamento e equipe?"
-          class="mb-3"
-        />
-
-        <div class="text-body-2 font-weight-bold mb-2">
-          Marque as datas em que você NÃO terá disponibilidade:
-        </div>
-        <div class="d-flex flex-wrap ga-3 mb-4">
-          <v-checkbox
-            v-for="dataF in edicaoAtual?.datasFormacoes || []"
-            :key="dataF"
-            v-model="form.indisponibilidadeDatas"
-            :label="dataF"
-            :value="dataF"
-            color="warning"
-            hide-details
-          />
-        </div>
-
-        <!-- Termos LGPD e Direito de Imagem -->
-        <v-card variant="outlined" class="pa-4 mb-4 bg-background">
-          <div class="text-subtitle-2 font-weight-bold text-secondary mb-2">
-            4. Termos de Privacidade (LGPD) e Direito de Imagem
+          <div class="text-subtitle-1 font-weight-bold text-secondary mb-3">
+            2. Caminhada & Acampamentos Concluídos
           </div>
 
-          <v-checkbox
-            v-model="form.usoImagemAceito"
-            color="primary"
-            hide-details
-            class="mb-2"
-          >
-            <template #label>
-              <span class="text-body-2">
-                <strong>[Opcional]</strong> Autorizo o uso gratuito da minha imagem e voz em fotos e vídeos pastorais
-                conforme o
-                <router-link
-                  :to="{ name: 'TermosLgpd', query: { edicaoId: edicaoAtual?.id }, hash: '#direito-imagem' }"
-                  target="_blank"
-                  class="text-primary font-weight-bold"
-                  @click.stop
-                >
-                  Termo de Direito de Imagem
-                </router-link>.
-              </span>
-            </template>
-          </v-checkbox>
+          <v-row>
+            <v-col cols="12">
+              <v-select
+                v-model="form.modalidadesConcluidas"
+                :items="opcoesModalidades"
+                item-title="label"
+                item-value="codigo"
+                label="Acampamentos que você já fez e concluiu"
+                hint="Você pode selecionar mais de um acampamento (ex.: FAC, JOAM, Acampamento de Casais)"
+                persistent-hint
+                multiple
+                chips
+                closable-chips
+              />
+            </v-col>
 
-          <v-checkbox
-            v-model="form.lgpdAceito"
-            color="primary"
-            :rules="[(v) => !!v || 'O aceite dos termos é obrigatório']"
-            required
-          >
-            <template #label>
-              <span class="text-body-2">
-                <strong>[Obrigatório] *</strong> Assumo os compromissos de preparação e concordo com os
-                <router-link
-                  :to="{ name: 'TermosLgpd', query: { edicaoId: edicaoAtual?.id }, hash: '#politica-lgpd' }"
-                  target="_blank"
-                  class="text-primary font-weight-bold"
-                  @click.stop
-                >
-                  Termos de Uso e Política de Privacidade (LGPD)
-                </router-link>.
-              </span>
-            </template>
-          </v-checkbox>
-        </v-card>
+            <v-col v-if="form.modalidadesConcluidas.length > 0" cols="12">
+              <v-alert
+                :type="elegibilidadeAtual.apto ? 'success' : 'warning'"
+                variant="tonal"
+                density="compact"
+              >
+                <strong>Status para {{ edicao?.modalidade }}:</strong>
+                {{ elegibilidadeAtual.motivo }}
+              </v-alert>
+            </v-col>
 
-        <v-btn
-          type="submit"
-          color="primary"
-          size="large"
-          block
-          class="mt-3"
-          :disabled="!form.lgpdAceito"
-        >
-          Confirmar Inscrição na Equipe
-        </v-btn>
-      </v-form>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.sacramentos"
+                :items="SACRAMENTOS"
+                label="Sacramentos Recebidos"
+                multiple
+                chips
+                closable-chips
+              />
+            </v-col>
+
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.cursosSantoAndre"
+                :items="CURSOS_SANTO_ANDRE"
+                label="Cursos Escola de Santo André"
+                multiple
+                chips
+                closable-chips
+              />
+            </v-col>
+
+            <v-col cols="12">
+              <v-text-field
+                v-model="form.talentos"
+                label="Talentos / Habilidades (ex.: toca violão, canta, enfermagem, cozinha, elétrica)"
+              />
+            </v-col>
+          </v-row>
+
+          <v-divider class="my-5" />
+
+          <div class="text-subtitle-1 font-weight-bold text-secondary mb-3">
+            3. Disponibilidade & Compromissos
+          </div>
+
+          <v-row>
+            <v-col cols="12">
+              <v-switch
+                v-model="form.servindoOutroAcampamento"
+                color="primary"
+                hide-details
+                label="Está servindo ou inscrito em outro acampamento no mesmo período?"
+              />
+            </v-col>
+
+            <v-col v-if="form.servindoOutroAcampamento" cols="12">
+              <v-text-field
+                v-model="form.qualOutroAcampamento"
+                label="Qual acampamento / paróquia?"
+              />
+            </v-col>
+
+            <v-col v-if="edicao?.datasFormacoes?.length" cols="12">
+              <v-select
+                v-model="form.indisponibilidadeDatas"
+                :items="edicao.datasFormacoes"
+                label="Possui indisponibilidade em alguma data de formação? (Opcional)"
+                multiple
+                chips
+                closable-chips
+              />
+            </v-col>
+          </v-row>
+
+          <v-divider class="my-5" />
+
+          <div class="text-subtitle-1 font-weight-bold text-secondary mb-3">
+            4. Saúde & Termos (LGPD)
+          </div>
+
+          <v-row>
+            <v-col cols="12" sm="4">
+              <v-select
+                v-model="form.tipoSanguineo"
+                :items="['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Não sei']"
+                label="Tipo Sanguíneo"
+                clearable
+              />
+            </v-col>
+
+            <v-col cols="12" sm="8">
+              <v-text-field
+                v-model="form.alergias"
+                label="Alergias, medicamentos de uso contínuo ou restrições alimentares"
+                placeholder="Deixe em branco caso não possua"
+              />
+            </v-col>
+
+            <v-col cols="12">
+              <v-checkbox
+                v-model="form.usoImagemAceito"
+                color="primary"
+                hide-details
+                label="Autorizo o uso da minha imagem em fotos e vídeos institucionais da paróquia."
+              />
+
+              <v-checkbox
+                v-model="form.lgpdAceito"
+                color="primary"
+                :rules="[(v) => !!v || 'Você precisa aceitar os termos da LGPD para prosseguir']"
+                required
+              >
+                <template #label>
+                  <span class="text-body-2">
+                    Li e concordo com o tratamento dos meus dados pessoais para organização do
+                    acampamento, conforme a
+                    <router-link
+                      to="/termos-lgpd"
+                      target="_blank"
+                      class="text-primary font-weight-bold"
+                    >
+                      Política de Privacidade (LGPD) </router-link
+                    >.
+                  </span>
+                </template>
+              </v-checkbox>
+            </v-col>
+          </v-row>
+
+          <v-divider class="my-5" />
+
+          <div class="text-subtitle-1 font-weight-bold text-secondary mb-3">
+            5. Camisetas & Resumo do Pagamento
+          </div>
+
+          <v-row>
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.tamanhoCamisetaTema"
+                :items="opcoesCamisetaTema"
+                item-title="tituloComPreco"
+                item-value="value"
+                label="Camiseta Tema *"
+                prepend-inner-icon="mdi-tshirt-crew-outline"
+              />
+            </v-col>
+
+            <v-col cols="12" sm="6">
+              <v-select
+                v-model="form.tamanhoCamisetaServir"
+                :items="opcoesCamisetaServir"
+                item-title="tituloComPreco"
+                item-value="value"
+                label="Camiseta do Servir *"
+                prepend-inner-icon="mdi-tshirt-crew"
+              />
+            </v-col>
+
+            <v-col cols="12">
+              <v-card variant="tonal" color="primary" class="pa-4 rounded-lg">
+                <div class="d-flex justify-space-between text-body-2">
+                  <span>Taxa de Inscrição (Equipe):</span>
+                  <strong>{{ formatarMoeda(resumoPagamento.taxaBase) }}</strong>
+                </div>
+
+                <div
+                  v-if="form.tamanhoCamisetaTema !== 'NAO_COMPRAR'"
+                  class="d-flex justify-space-between text-body-2 mt-1"
+                >
+                  <span>Camiseta Tema (Tam. {{ form.tamanhoCamisetaTema }}):</span>
+                  <strong>+ {{ formatarMoeda(resumoPagamento.precoTema) }}</strong>
+                </div>
+
+                <div
+                  v-if="form.tamanhoCamisetaServir !== 'NAO_COMPRAR'"
+                  class="d-flex justify-space-between text-body-2 mt-1"
+                >
+                  <span>Camiseta do Servir (Tam. {{ form.tamanhoCamisetaServir }}):</span>
+                  <strong>+ {{ formatarMoeda(resumoPagamento.precoServir) }}</strong>
+                </div>
+
+                <v-divider class="my-2" />
+
+                <div class="d-flex justify-space-between text-subtitle-1 font-weight-bold">
+                  <span>Total a Pagar:</span>
+                  <span>{{ formatarMoeda(resumoPagamento.total) }}</span>
+                </div>
+              </v-card>
+            </v-col>
+          </v-row>
+
+          <v-btn
+            type="submit"
+            color="primary"
+            size="large"
+            block
+            class="mt-5 font-weight-bold"
+            :loading="enviando"
+          >
+            Confirmar Inscrição na Equipe
+          </v-btn>
+        </v-form>
+      </v-card-text>
     </v-card>
   </v-container>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { CURSOS_SANTO_ANDRE, TAMANHOS_CAMISETA } from '@/domain/regrasAcampamento'
+import { ref, computed, onMounted } from "vue";
+import { useRoute } from "vue-router";
+import { publicoApi } from "@/services/api";
 import {
-  mascaraCpf,
-  mascaraTelefone,
-  validarCpf,
-  regraCpfObrigatorio,
-} from '@/utils/validadores'
+  LISTA_MODALIDADES,
+  OPCOES_CAMISETA,
+  SACRAMENTOS,
+  CURSOS_SANTO_ANDRE,
+  normalizarModalidadesConcluidas,
+  validarElegibilidade,
+  comprouCamiseta,
+} from "@/domain/regrasAcampamento";
 
-const route = useRoute()
-const acampaStore = useAcampamentoStore()
+const route = useRoute();
+const edicaoId = route.params.edicaoId;
 
-const edicaoAtual = computed(
-  () => acampaStore.edicoes.find((e) => e.id === route.params.edicaoId) || acampaStore.edicaoAtiva
-)
+const carregando = ref(true);
+const buscandoCpf = ref(false);
+const passaporteEncontrado = ref(false);
+const enviando = ref(false);
+const erroCarga = ref("");
+const erroEnvio = ref("");
+const inscricaoConcluida = ref(false);
+const edicao = ref(null);
+const formRef = ref(null);
 
-const paroquiaEdicao = computed(
-  () => acampaStore.paroquias.find((p) => p.id === edicaoAtual.value?.paroquiaId) || acampaStore.paroquiaAtiva
-)
-
-const modalidadesDaParoquia = computed(() =>
-  acampaStore.listarModalidadesDaParoquia(edicaoAtual.value?.paroquiaId)
-)
-
-const formRef = ref(null)
-const cadastroEncontrado = ref(false)
-const concluido = ref(false)
-
-const regraTelefoneObrigatorio = (v) =>
-  (!!v && v.replace(/\D/g, '').length >= 10) || 'Informe um WhatsApp válido com DDD'
-
-const form = ref({
-  id: null,
-  cpf: '',
-  nomeCompleto: '',
-  sexo: 'M',
-  dataNascimento: '',
-  whatsapp: '',
-  tamanhoCamiseta: 'M',
-  instagram: '',
-  profissao: '',
-  tipoSanguineo: '',
-  alergias: '',
-  modalidadeNivelMaximo: 'FAC',
-  concluiuCasais: false,
+const criarFormInicial = () => ({
+  cpf: "",
+  nomeCompleto: "",
+  sexo: "M",
+  dataNascimento: "",
+  whatsapp: "",
+  tamanhoCamiseta: "M",
+  tamanhoCamisetaTema: "NAO_COMPRAR",
+  tamanhoCamisetaServir: "NAO_COMPRAR",
+  instagram: "",
+  profissao: "",
+  tipoSanguineo: null,
+  alergias: "",
   sacramentos: [],
   cursosSantoAndre: [],
-  talentos: '',
+  modalidadesConcluidas: [],
+  talentos: "",
   servindoOutroAcampamento: false,
-  qualOutroAcampamento: '',
+  qualOutroAcampamento: "",
   indisponibilidadeDatas: [],
-  usoImagemAceito: false,
+  usoImagemAceito: true,
   lgpdAceito: false,
-})
+});
 
-function buscarCadastroExistente() {
-  form.value.cpf = mascaraCpf(form.value.cpf)
-  if (!validarCpf(form.value.cpf)) {
-    cadastroEncontrado.value = false
-    return
+const form = ref(criarFormInicial());
+
+const opcoesModalidades = computed(() =>
+  edicao.value?.modalidadesParoquia?.length ? edicao.value.modalidadesParoquia : LISTA_MODALIDADES,
+);
+
+const opcoesCamisetaTema = computed(() => {
+  const preco = Number(edicao.value?.valorCamisetaTema || 0);
+  return OPCOES_CAMISETA.map((op) => ({
+    ...op,
+    tituloComPreco:
+      op.value === "NAO_COMPRAR"
+        ? "Não quero comprar (R$ 0,00)"
+        : preco > 0
+          ? `${op.label} (+ ${formatarMoeda(preco)})`
+          : op.label,
+  }));
+});
+
+const opcoesCamisetaServir = computed(() => {
+  const preco = Number(edicao.value?.valorCamisetaServir || 0);
+  return OPCOES_CAMISETA.map((op) => ({
+    ...op,
+    tituloComPreco:
+      op.value === "NAO_COMPRAR"
+        ? "Não quero comprar (R$ 0,00)"
+        : preco > 0
+          ? `${op.label} (+ ${formatarMoeda(preco)})`
+          : op.label,
+  }));
+});
+
+const resumoPagamento = computed(() => {
+  const taxaBase = Number(edicao.value?.taxaEquipe ?? edicao.value?.valorEquipe ?? 0);
+  const precoTema = comprouCamiseta(form.value.tamanhoCamisetaTema)
+    ? Number(edicao.value?.valorCamisetaTema ?? 0)
+    : 0;
+  const precoServir = comprouCamiseta(form.value.tamanhoCamisetaServir)
+    ? Number(edicao.value?.valorCamisetaServir ?? 0)
+    : 0;
+
+  return {
+    taxaBase,
+    precoTema,
+    precoServir,
+    total: taxaBase + precoTema + precoServir,
+  };
+});
+
+const elegibilidadeAtual = computed(() =>
+  validarElegibilidade(
+    form.value.modalidadesConcluidas,
+    edicao.value?.modalidade,
+    opcoesModalidades.value,
+  ),
+);
+
+onMounted(async () => {
+  try {
+    edicao.value = await publicoApi.obterEdicao(edicaoId);
+  } catch (err) {
+    erroCarga.value = err.message || "Não foi possível localizar esta edição.";
+  } finally {
+    carregando.value = false;
   }
+});
 
-  const pessoa = acampaStore.buscarPessoaPorCpf(form.value.cpf)
-  if (pessoa) {
-    cadastroEncontrado.value = true
-    form.value = {
-      ...form.value,
-      ...pessoa,
-      cpf: mascaraCpf(pessoa.cpf),
-      whatsapp: mascaraTelefone(pessoa.whatsapp),
-      lgpdAceito: false,
+async function consultarCpfNoPassaporte() {
+  const cpfLimpo = (form.value.cpf || "").replace(/\D/g, "");
+  if (cpfLimpo.length !== 11) return;
+
+  buscandoCpf.value = true;
+  try {
+    const pessoa = await publicoApi.consultarPassaportePorCpf(cpfLimpo);
+    if (pessoa) {
+      passaporteEncontrado.value = true;
+      form.value.nomeCompleto = pessoa.nomeCompleto || form.value.nomeCompleto;
+      form.value.sexo = pessoa.sexo || form.value.sexo;
+      form.value.dataNascimento = pessoa.dataNascimento || form.value.dataNascimento;
+      form.value.whatsapp = pessoa.whatsapp || form.value.whatsapp;
+      form.value.tamanhoCamiseta = pessoa.tamanhoCamiseta || form.value.tamanhoCamiseta;
+      form.value.instagram = pessoa.instagram || form.value.instagram;
+      form.value.profissao = pessoa.profissao || form.value.profissao;
+      form.value.tipoSanguineo = pessoa.tipoSanguineo || form.value.tipoSanguineo;
+      form.value.alergias = pessoa.alergias || form.value.alergias;
+      form.value.sacramentos = Array.isArray(pessoa.sacramentos) ? [...pessoa.sacramentos] : [];
+      form.value.cursosSantoAndre = Array.isArray(pessoa.cursosSantoAndre)
+        ? [...pessoa.cursosSantoAndre]
+        : [];
+      form.value.modalidadesConcluidas = normalizarModalidadesConcluidas(
+        pessoa.modalidadesConcluidas,
+      );
+      form.value.talentos = pessoa.talentos || form.value.talentos;
     }
-  } else {
-    cadastroEncontrado.value = false
+  } finally {
+    buscandoCpf.value = false;
   }
 }
 
-onMounted(() => {
-  if (route.query.cpf) {
-    form.value.cpf = mascaraCpf(String(route.query.cpf))
-    buscarCadastroExistente()
+function formatarMoeda(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function resetarFormulario() {
+  form.value = criarFormInicial();
+  passaporteEncontrado.value = false;
+  inscricaoConcluida.value = false;
+  erroEnvio.value = "";
+}
+
+async function enviarInscricao() {
+  const { valid } = await formRef.value.validate();
+  if (!valid) return;
+
+  const tamanhoBasePassaporte = comprouCamiseta(form.value.tamanhoCamisetaTema)
+    ? form.value.tamanhoCamisetaTema
+    : comprouCamiseta(form.value.tamanhoCamisetaServir)
+      ? form.value.tamanhoCamisetaServir
+      : form.value.tamanhoCamiseta;
+
+  erroEnvio.value = "";
+  enviando.value = true;
+  try {
+    await publicoApi.inscreverEquipe(edicaoId, {
+      ...form.value,
+      tamanhoCamiseta: tamanhoBasePassaporte,
+      dataNascimento: form.value.dataNascimento || null,
+      qualOutroAcampamento: form.value.servindoOutroAcampamento
+        ? form.value.qualOutroAcampamento
+        : null,
+    });
+    inscricaoConcluida.value = true;
+  } catch (err) {
+    erroEnvio.value = err.message || "Erro ao enviar inscrição.";
+  } finally {
+    enviando.value = false;
   }
-})
-
-async function enviarFichaEquipe() {
-  const { valid } = await formRef.value.validate()
-  if (!valid) return
-
-  const pessoaSalva = acampaStore.salvarPessoaNoBancoUnico({
-    id: form.value.id,
-    paroquiaId: edicaoAtual.value?.paroquiaId,
-    cpf: form.value.cpf,
-    nomeCompleto: form.value.nomeCompleto,
-    sexo: form.value.sexo,
-    dataNascimento: form.value.dataNascimento,
-    whatsapp: form.value.whatsapp,
-    tamanhoCamiseta: form.value.tamanhoCamiseta,
-    instagram: form.value.instagram,
-    profissao: form.value.profissao,
-    tipoSanguineo: form.value.tipoSanguineo,
-    alergias: form.value.alergias,
-    modalidadeNivelMaximo: form.value.modalidadeNivelMaximo,
-    concluiuCasais: form.value.concluiuCasais,
-    sacramentos: form.value.sacramentos,
-    cursosSantoAndre: form.value.cursosSantoAndre,
-    talentos: form.value.talentos,
-    usoImagemAceito: form.value.usoImagemAceito,
-    lgpdAceito: true,
-  })
-
-  acampaStore.alocarServoNaEdicao({
-    edicaoId: edicaoAtual.value?.id,
-    pessoaId: pessoaSalva.id,
-    equipeAlocada: null,
-    funcao: 'SERVO',
-    servindoOutroAcampamento: form.value.servindoOutroAcampamento,
-    qualOutroAcampamento: form.value.qualOutroAcampamento,
-    indisponibilidadeDatas: form.value.indisponibilidadeDatas,
-  })
-
-  concluido.value = true
 }
 </script>

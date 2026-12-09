@@ -1,23 +1,33 @@
 <template>
-  <v-container class="py-6" style="max-width: 780px;">
-    <v-card class="overflow-hidden" elevation="4">
+  <v-container class="py-6" style="max-width: 780px">
+    <v-card v-if="carregando" class="pa-8 text-center">
+      <v-progress-circular indeterminate color="primary" size="48" class="mb-3" />
+      <div class="text-body-1 text-medium-emphasis">Carregando portal de pagamento...</div>
+    </v-card>
+
+    <v-card v-else class="overflow-hidden" elevation="4">
       <!-- Cabeçalho Azul Marinho -->
       <div class="bg-secondary pa-6 text-white">
         <div class="d-flex flex-wrap justify-space-between align-center ga-2">
           <div>
-            <div class="text-overline text-blue-lighten-3" style="line-height: 1.2;">
+            <div class="text-overline text-blue-lighten-3" style="line-height: 1.2">
               PORTAL DE PAGAMENTO ONLINE • {{ paroquiaEdicao?.nome }}
             </div>
             <h1 class="text-h5 font-weight-bold mt-1">
-              {{ edicaoAtual?.nome || 'Edição não encontrada' }}
+              {{ edicaoAtual?.nome || "Edição não encontrada" }}
             </h1>
             <p v-if="edicaoAtual" class="text-body-2 text-blue-lighten-4 mt-1">
-              Frente: <strong>{{ edicaoAtual.modalidade }}</strong> •
-              Local: {{ edicaoAtual.localEvento }}
+              Frente: <strong>{{ edicaoAtual.modalidade }}</strong>
+              <span v-if="edicaoAtual.localEvento"> • Local: {{ edicaoAtual.localEvento }}</span>
             </p>
           </div>
 
-          <v-chip color="primary" variant="flat" prepend-icon="mdi-shield-check" class="font-weight-bold">
+          <v-chip
+            color="primary"
+            variant="flat"
+            prepend-icon="mdi-shield-check"
+            class="font-weight-bold"
+          >
             Baixa Automática
           </v-chip>
         </div>
@@ -37,7 +47,8 @@
         <v-icon icon="mdi-archive-check" color="info" size="56" class="mb-3" />
         <h2 class="text-h6 font-weight-bold text-secondary">Edição Encerrada</h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Os pagamentos online para o <strong>{{ edicaoAtual.nome }}</strong> já foram encerrados pela direção.
+          Os pagamentos online para o <strong>{{ edicaoAtual.nome }}</strong> já foram encerrados
+          pela direção.
         </p>
       </v-card-text>
 
@@ -49,7 +60,8 @@
             1. Localize sua Inscrição pelo CPF
           </div>
           <p class="text-caption text-medium-emphasis mb-3">
-            Por segurança e conformidade com a LGPD, a consulta é realizada exclusivamente pelo seu CPF.
+            Por segurança e conformidade com a LGPD, a consulta é realizada exclusivamente pelo seu
+            CPF.
           </p>
 
           <v-row align="start" dense>
@@ -70,6 +82,7 @@
                 block
                 size="large"
                 prepend-icon="mdi-magnify"
+                :loading="consultandoCpf"
                 :disabled="!validarCpf(cpfDigitado)"
                 @click="consultarCpf"
               >
@@ -85,8 +98,8 @@
             density="compact"
             class="mt-3"
           >
-            Nenhuma inscrição encontrada para este CPF no <strong>{{ edicaoAtual.nome }}</strong>.
-            Confira os números digitados ou entre em contato com a Secretaria do acampamento.
+            Nenhuma inscrição encontrada para este CPF no <strong>{{ edicaoAtual.nome }}</strong
+            >. Confira os números digitados ou entre em contato com a Secretaria do acampamento.
           </v-alert>
         </v-card>
 
@@ -116,7 +129,7 @@
 
         <!-- DADOS DA INSCRIÇÃO LOCALIZADA -->
         <div v-if="inscricaoAtiva">
-          <v-card variant="outlined" class="pa-4 mb-5" style="border-color: #1E3A8A;">
+          <v-card variant="outlined" class="pa-4 mb-5" style="border-color: #1e3a8a">
             <div class="d-flex flex-wrap justify-space-between align-start ga-2 mb-3">
               <div>
                 <div class="text-caption text-medium-emphasis">Inscrito(a) identificado(a):</div>
@@ -141,7 +154,13 @@
 
             <v-row dense class="text-center">
               <v-col cols="4">
-                <div class="text-caption text-medium-emphasis">Valor da Taxa</div>
+                <div class="text-caption text-medium-emphasis">
+                  {{
+                    inscricaoAtiva.tipoInscricao === "EQUIPE"
+                      ? "Total (Taxa + Camisetas)"
+                      : "Valor da Taxa"
+                  }}
+                </div>
                 <div class="text-subtitle-1 font-weight-bold text-secondary">
                   {{ formatarMoeda(inscricaoAtiva.valorTotal) }}
                 </div>
@@ -176,12 +195,15 @@
               Pagamento Confirmado! Protocolo: {{ ultimoComprovante.protocolo }}
             </div>
             <div class="text-body-2 mt-1">
-              Valor pago: <strong>{{ formatarMoeda(ultimoComprovante.valorLiquidoPago) }}</strong>
-              ({{ ultimoComprovante.formaPagamento }}
+              Valor pago:
+              <strong>{{ formatarMoeda(ultimoComprovante.valorLiquidoPago) }}</strong> ({{
+                ultimoComprovante.formaPagamento
+              }}
               <span v-if="ultimoComprovante.parcelas > 1">
-                em {{ ultimoComprovante.parcelas }}x
-              </span>) • Novo saldo em aberto:
-              <strong>{{ formatarMoeda(ultimoComprovante.saldoRestante) }}</strong>.
+                em {{ ultimoComprovante.parcelas }}x </span
+              >) • Novo saldo em aberto:
+              <strong>{{ formatarMoeda(ultimoComprovante.saldoRestante) }}</strong
+              >.
             </div>
             <div class="text-caption mt-1">
               A tabela da Direção do Acampamento já foi atualizada automaticamente.
@@ -196,9 +218,7 @@
             class="pa-6 text-center"
           >
             <v-icon icon="mdi-check-circle" size="54" color="success" class="mb-2" />
-            <h3 class="text-h6 font-weight-bold text-success">
-              Taxa 100% Quitada!
-            </h3>
+            <h3 class="text-h6 font-weight-bold text-success">Valor 100% Quitado!</h3>
             <p class="text-body-2 mt-1">
               Não há nenhum valor pendente para esta inscrição. Bom acampamento!
             </p>
@@ -226,7 +246,11 @@
               </v-btn>
             </v-btn-toggle>
 
-            <v-card v-if="modalidadeValor === 'PARCIAL'" variant="outlined" class="pa-4 mb-4 bg-background">
+            <v-card
+              v-if="modalidadeValor === 'PARCIAL'"
+              variant="outlined"
+              class="pa-4 mb-4 bg-background"
+            >
               <v-row align="center">
                 <v-col cols="12" sm="6">
                   <v-text-field
@@ -246,7 +270,9 @@
                       size="x-small"
                       variant="tonal"
                       color="primary"
-                      @click="valorParcialDigitado = Number((inscricaoAtiva.saldoRestante / 2).toFixed(2))"
+                      @click="
+                        valorParcialDigitado = Number((inscricaoAtiva.saldoRestante / 2).toFixed(2))
+                      "
                     >
                       50% ({{ formatarMoeda(inscricaoAtiva.saldoRestante / 2) }})
                     </v-btn>
@@ -254,7 +280,11 @@
                   <div class="text-caption text-medium-emphasis">
                     Após este pagamento, restará em aberto:
                     <strong class="text-secondary">
-                      {{ formatarMoeda(Math.max(0, inscricaoAtiva.saldoRestante - valorLiquidoSelecionado)) }}
+                      {{
+                        formatarMoeda(
+                          Math.max(0, inscricaoAtiva.saldoRestante - valorLiquidoSelecionado),
+                        )
+                      }}
                     </strong>
                   </div>
                 </v-col>
@@ -281,22 +311,51 @@
             </v-btn-toggle>
 
             <!-- OPÇÃO A: PIX INSTANTÂNEO -->
-            <v-card v-if="formaPagamento === 'PIX'" variant="outlined" class="pa-5 text-center bg-background">
+            <v-card
+              v-if="formaPagamento === 'PIX'"
+              variant="outlined"
+              class="pa-5 text-center bg-background"
+            >
               <div class="text-subtitle-1 font-weight-bold text-secondary">
                 Pagamento via Pix — {{ formatarMoeda(valorLiquidoSelecionado) }}
               </div>
               <p class="text-caption text-medium-emphasis mb-4">
-                Escaneie o QR Code no aplicativo do seu banco ou copie o código Pix abaixo. A confirmação é automática.
+                Escaneie o QR Code no aplicativo do seu banco ou copie o código Pix abaixo. A
+                confirmação é automática.
               </p>
 
               <div class="d-inline-block pa-3 bg-white rounded border mb-3">
                 <svg width="160" height="160" viewBox="0 0 160 160" aria-label="QR Code Pix">
                   <rect width="160" height="160" fill="#FFFFFF" />
-                  <rect x="12" y="12" width="42" height="42" fill="none" stroke="#0F172A" stroke-width="6" />
+                  <rect
+                    x="12"
+                    y="12"
+                    width="42"
+                    height="42"
+                    fill="none"
+                    stroke="#0F172A"
+                    stroke-width="6"
+                  />
                   <rect x="22" y="22" width="22" height="22" fill="#0F172A" />
-                  <rect x="106" y="12" width="42" height="42" fill="none" stroke="#0F172A" stroke-width="6" />
+                  <rect
+                    x="106"
+                    y="12"
+                    width="42"
+                    height="42"
+                    fill="none"
+                    stroke="#0F172A"
+                    stroke-width="6"
+                  />
                   <rect x="116" y="22" width="22" height="22" fill="#0F172A" />
-                  <rect x="12" y="106" width="42" height="42" fill="none" stroke="#0F172A" stroke-width="6" />
+                  <rect
+                    x="12"
+                    y="106"
+                    width="42"
+                    height="42"
+                    fill="none"
+                    stroke="#0F172A"
+                    stroke-width="6"
+                  />
                   <rect x="22" y="116" width="22" height="22" fill="#0F172A" />
                   <rect x="66" y="18" width="10" height="10" fill="#0F172A" />
                   <rect x="84" y="26" width="12" height="12" fill="#0F172A" />
@@ -313,7 +372,7 @@
                 </svg>
               </div>
 
-              <div class="mb-4" style="max-width: 480px; margin: 0 auto;">
+              <div class="mb-4" style="max-width: 480px; margin: 0 auto">
                 <v-text-field
                   :model-value="codigoPixCopiaECola"
                   label="Pix Copia e Cola"
@@ -397,7 +456,9 @@
                 </v-row>
 
                 <v-alert type="info" variant="tonal" density="compact" class="my-3 text-caption">
-                  Valor repassado ao caixa da paróquia: <strong>{{ formatarMoeda(valorLiquidoSelecionado) }}</strong>.
+                  Valor repassado ao caixa da paróquia:
+                  <strong>{{ formatarMoeda(valorLiquidoSelecionado) }}</strong
+                  >.
                   <span v-if="cartao.parcelas > 1">
                     Os acréscimos de parcelamento da operadora são aplicados diretamente na fatura.
                   </span>
@@ -428,187 +489,215 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import {
-  mascaraCpf,
-  validarCpf,
-  regraCpfObrigatorio,
-} from '@/utils/validadores'
+import { ref, reactive, computed, onMounted } from "vue";
+import { useRoute } from "vue-router";
+import { publicoApi } from "@/services/api";
+import { mascaraCpf, validarCpf, regraCpfObrigatorio } from "@/utils/validadores";
 
-const route = useRoute()
-const acampaStore = useAcampamentoStore()
+const route = useRoute();
+const carregando = ref(true);
+const consultandoCpf = ref(false);
+const edicaoAtual = ref(null);
+const paroquiaEdicao = ref(null);
 
-const edicaoAtual = computed(() =>
-  acampaStore.edicoes.find((e) => e.id === route.params.edicaoId) || null
-)
+const cpfDigitado = ref("");
+const buscaRealizada = ref(false);
+const inscricoesEncontradas = ref([]);
+const indiceSelecionado = ref(0);
+const ultimoComprovante = ref(null);
 
-const paroquiaEdicao = computed(() =>
-  acampaStore.paroquias.find((p) => p.id === edicaoAtual.value?.paroquiaId) || null
-)
+const modalidadeValor = ref("TOTAL");
+const valorParcialDigitado = ref(0);
+const formaPagamento = ref("PIX");
+const processandoPagamento = ref(false);
 
-const cpfDigitado = ref('')
-const buscaRealizada = ref(false)
-const inscricoesEncontradas = ref([])
-const indiceSelecionado = ref(0)
+const snackbar = ref(false);
+const textoSnackbar = ref("");
 
-const inscricaoAtiva = computed(
-  () => inscricoesEncontradas.value[indiceSelecionado.value] || null
-)
-
-const modalidadeValor = ref('TOTAL')
-const valorParcialDigitado = ref(0)
-const formaPagamento = ref('PIX')
-const processandoPagamento = ref(false)
-const ultimoComprovante = ref(null)
-
-const cartao = ref({
+const cartao = reactive({
   parcelas: 1,
-  numero: '',
-  titular: '',
-  validade: '',
-  cvv: '',
-})
+  numero: "",
+  titular: "",
+  validade: "",
+  cvv: "",
+});
 
-const snackbar = ref(false)
-const textoSnackbar = ref('')
+const inscricaoAtiva = computed(() => {
+  if (!inscricoesEncontradas.value.length) return null;
+  return inscricoesEncontradas.value[indiceSelecionado.value] || inscricoesEncontradas.value[0];
+});
 
-function consultarCpf() {
-  cpfDigitado.value = mascaraCpf(cpfDigitado.value)
-  if (!edicaoAtual.value || !validarCpf(cpfDigitado.value)) return
+const valorLiquidoSelecionado = computed(() => {
+  if (!inscricaoAtiva.value) return 0;
+  const saldo = Number(inscricaoAtiva.value.saldoRestante || 0);
+  if (modalidadeValor.value === "TOTAL") {
+    return saldo;
+  }
+  const parcial = Number(valorParcialDigitado.value || 0);
+  return Math.min(Math.max(0, parcial), saldo);
+});
 
-  buscaRealizada.value = true
-  ultimoComprovante.value = null
-  inscricoesEncontradas.value = acampaStore.consultarInscricaoParaPagamento(
-    edicaoAtual.value.id,
-    cpfDigitado.value
-  )
-  indiceSelecionado.value = 0
-  prepararValoresPagamento()
+const valorValido = computed(() => {
+  if (!inscricaoAtiva.value) return false;
+  const saldo = Number(inscricaoAtiva.value.saldoRestante || 0);
+  if (saldo <= 0) return false;
+  if (modalidadeValor.value === "TOTAL") return valorLiquidoSelecionado.value > 0;
+  return valorLiquidoSelecionado.value >= 5 && valorLiquidoSelecionado.value <= saldo;
+});
+
+const codigoPixCopiaECola = computed(() => {
+  if (!edicaoAtual.value || !inscricaoAtiva.value) return "";
+  const valorFormatado = valorLiquidoSelecionado.value.toFixed(2);
+  return `00020126580014BR.GOV.BCB.PIX0136ACAMPAGESTAO-${edicaoAtual.value.id}520400005303986540${valorFormatado.length}${valorFormatado}5802BR5920ACAMPAGESTAO PAROQUIA6009SAO PAULO62070503***6304ABCD`;
+});
+
+const opcoesParcelamento = computed(() => {
+  const base = valorLiquidoSelecionado.value || 0;
+  const maxParcelas = Number(edicaoAtual.value?.maxParcelasCartao || 6);
+  const repassarTaxa = edicaoAtual.value?.repassarTaxaCartao !== false;
+  const lista = [];
+
+  for (let p = 1; p <= maxParcelas; p++) {
+    const fatorJuros = p === 1 || !repassarTaxa ? 1 : 1 + 0.0249 * (p - 1);
+    const valorTotalCobrado = Number((base * fatorJuros).toFixed(2));
+    const valorParcela = Number((valorTotalCobrado / p).toFixed(2));
+    const sufixo =
+      p === 1 || !repassarTaxa
+        ? "sem juros"
+        : `com acréscimo (Total ${formatarMoeda(valorTotalCobrado)})`;
+
+    lista.push({
+      parcelas: p,
+      valorTotalCobrado,
+      valorParcela,
+      label: `${p}x de ${formatarMoeda(valorParcela)} — ${sufixo}`,
+      resumoBotao: `${p}x de ${formatarMoeda(valorParcela)}`,
+    });
+  }
+  return lista;
+});
+
+const parcelaSelecionadaObj = computed(
+  () =>
+    opcoesParcelamento.value.find((op) => op.parcelas === cartao.parcelas) ||
+    opcoesParcelamento.value[0],
+);
+
+function formatarMoeda(valor) {
+  return Number(valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function corStatus(status) {
+  if (status === "PAGO") return "success";
+  if (status === "PARCIAL") return "warning";
+  return "error";
+}
+
+function labelStatus(status) {
+  if (status === "PAGO") return "Quitado";
+  if (status === "PARCIAL") return "Pagamento Parcial";
+  return "Pendente";
 }
 
 function prepararValoresPagamento() {
-  if (!inscricaoAtiva.value) return
-  modalidadeValor.value = 'TOTAL'
-  valorParcialDigitado.value = Number((inscricaoAtiva.value.saldoRestante / 2).toFixed(2))
-  cartao.value.parcelas = 1
+  if (!inscricaoAtiva.value) return;
+  const saldo = Number(inscricaoAtiva.value.saldoRestante || 0);
+  modalidadeValor.value = "TOTAL";
+  valorParcialDigitado.value = Number((saldo / 2).toFixed(2));
+  cartao.parcelas = 1;
 }
 
-function aoTrocarModalidadeValor(modo) {
-  if (modo === 'PARCIAL' && inscricaoAtiva.value) {
-    valorParcialDigitado.value = Number((inscricaoAtiva.value.saldoRestante / 2).toFixed(2))
-  }
-}
-
-const valorLiquidoSelecionado = computed(() => {
-  if (!inscricaoAtiva.value) return 0
-  if (modalidadeValor.value === 'TOTAL') {
-    return inscricaoAtiva.value.saldoRestante
-  }
-  const parcial = Number(valorParcialDigitado.value || 0)
-  return Math.min(inscricaoAtiva.value.saldoRestante, Math.max(0, parcial))
-})
-
-const valorValido = computed(() => {
-  if (!inscricaoAtiva.value) return false
-  return (
-    valorLiquidoSelecionado.value >= 5 &&
-    valorLiquidoSelecionado.value <= inscricaoAtiva.value.saldoRestante
-  )
-})
-
-const opcoesParcelamento = computed(() => {
-  const base = valorLiquidoSelecionado.value
-  return [1, 2, 3, 4, 5, 6].map((n) => {
-    const fator = n === 1 ? 1 : 1 + 0.0249 * n
-    const totalComTaxa = Number((base * fator).toFixed(2))
-    const valorParcela = Number((totalComTaxa / n).toFixed(2))
-    return {
-      parcelas: n,
-      totalComTaxa,
-      valorParcela,
-      label:
-        n === 1
-          ? `1x de ${formatarMoeda(valorParcela)} (À vista sem juros)`
-          : `${n}x de ${formatarMoeda(valorParcela)} (Total: ${formatarMoeda(totalComTaxa)})`,
-      resumoBotao:
-        n === 1
-          ? formatarMoeda(valorParcela)
-          : `${n}x de ${formatarMoeda(valorParcela)}`,
+function aoTrocarModalidadeValor(novoModo) {
+  if (novoModo === "PARCIAL" && inscricaoAtiva.value) {
+    const saldo = Number(inscricaoAtiva.value.saldoRestante || 0);
+    if (!valorParcialDigitado.value || valorParcialDigitado.value >= saldo) {
+      valorParcialDigitado.value = Number((saldo / 2).toFixed(2));
     }
-  })
-})
-
-const parcelaSelecionadaObj = computed(
-  () => opcoesParcelamento.value.find((o) => o.parcelas === cartao.value.parcelas) || opcoesParcelamento.value[0]
-)
-
-const codigoPixCopiaECola = computed(() => {
-  const valorCentavos = Math.round(valorLiquidoSelecionado.value * 100)
-  return `00020126580014BR.GOV.BCB.PIX0136acampamento-${edicaoAtual.value?.id || 'edicao'}5204000053039865406${valorCentavos}5802BR5925PAROQUIA ACAMPAMENTO SAAS6009POMPEIA62070503***6304A1B2`
-})
-
-function copiarCodigoPix() {
-  navigator.clipboard.writeText(codigoPixCopiaECola.value)
-  textoSnackbar.value = 'Código Pix Copia e Cola copiado!'
-  snackbar.value = true
+  }
 }
 
-function finalizarTransacao(forma, parcelas, valorCobrado) {
-  if (!edicaoAtual.value || !inscricaoAtiva.value || !valorValido.value) return
-  processandoPagamento.value = true
+async function consultarCpf() {
+  cpfDigitado.value = mascaraCpf(cpfDigitado.value);
+  if (!edicaoAtual.value || !validarCpf(cpfDigitado.value)) return;
 
-  setTimeout(() => {
-    const comprovante = acampaStore.registrarPagamentoOnline({
-      edicaoId: edicaoAtual.value.id,
+  consultandoCpf.value = true;
+  buscaRealizada.value = true;
+  ultimoComprovante.value = null;
+  try {
+    inscricoesEncontradas.value = await publicoApi.consultarPagamentosPorCpf(
+      edicaoAtual.value.id,
+      cpfDigitado.value,
+    );
+    indiceSelecionado.value = 0;
+    prepararValoresPagamento();
+  } finally {
+    consultandoCpf.value = false;
+  }
+}
+
+async function copiarCodigoPix() {
+  if (!codigoPixCopiaECola.value) return;
+  await navigator.clipboard.writeText(codigoPixCopiaECola.value);
+  textoSnackbar.value = "Código Pix Copia e Cola copiado!";
+  snackbar.value = true;
+}
+
+async function confirmarPagamentoPix() {
+  await finalizarTransacao("PIX", 1, valorLiquidoSelecionado.value);
+}
+
+async function confirmarPagamentoCartao() {
+  const cobrado = parcelaSelecionadaObj.value?.valorTotalCobrado || valorLiquidoSelecionado.value;
+  await finalizarTransacao("CARTAO_CREDITO", cartao.parcelas, cobrado);
+}
+
+async function finalizarTransacao(formaEnum, parcelas, valorCobrado) {
+  if (!edicaoAtual.value || !inscricaoAtiva.value || !valorValido.value) return;
+  processandoPagamento.value = true;
+
+  try {
+    const comprovante = await publicoApi.criarPagamento(edicaoAtual.value.id, {
       tipoInscricao: inscricaoAtiva.value.tipoInscricao,
       registroId: inscricaoAtiva.value.registroId,
       valorLiquidoPago: valorLiquidoSelecionado.value,
       valorCobradoTotal: valorCobrado,
-      formaPagamento: forma,
+      formaPagamento: formaEnum,
       parcelas,
-    })
+      simularConfirmacaoImediata: true,
+    });
 
-    inscricoesEncontradas.value = acampaStore.consultarInscricaoParaPagamento(
+    inscricoesEncontradas.value = await publicoApi.consultarPagamentosPorCpf(
       edicaoAtual.value.id,
-      cpfDigitado.value
-    )
-    ultimoComprovante.value = comprovante
-    prepararValoresPagamento()
-    processandoPagamento.value = false
-  }, 500)
-}
-
-function confirmarPagamentoPix() {
-  finalizarTransacao('Pix Instantâneo', 1, valorLiquidoSelecionado.value)
-}
-
-function confirmarPagamentoCartao() {
-  const opc = parcelaSelecionadaObj.value
-  finalizarTransacao('Cartão de Crédito', opc.parcelas, opc.totalComTaxa)
-}
-
-function formatarMoeda(valor) {
-  return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
-
-function corStatus(status) {
-  if (status === 'PAGO') return 'success'
-  if (status === 'PARCIAL') return 'warning'
-  return 'error'
-}
-
-function labelStatus(status) {
-  if (status === 'PAGO') return 'Pagamento Completo'
-  if (status === 'PARCIAL') return 'Pagamento Parcial'
-  return 'Pendente'
-}
-
-onMounted(() => {
-  if (route.query.cpf) {
-    cpfDigitado.value = mascaraCpf(String(route.query.cpf))
-    consultarCpf()
+      cpfDigitado.value,
+    );
+    ultimoComprovante.value = {
+      ...comprovante,
+      formaPagamento: formaEnum === "PIX" ? "Pix Instantâneo" : "Cartão de Crédito",
+    };
+    prepararValoresPagamento();
+  } finally {
+    processandoPagamento.value = false;
   }
-})
+}
+
+onMounted(async () => {
+  try {
+    const dados = await publicoApi.obterEdicao(route.params.edicaoId);
+    edicaoAtual.value = dados;
+    paroquiaEdicao.value = {
+      id: dados.paroquiaId,
+      nome: dados.paroquiaNome,
+      cidade: dados.paroquiaCidade,
+    };
+
+    if (route.query.cpf) {
+      cpfDigitado.value = mascaraCpf(String(route.query.cpf));
+      await consultarCpf();
+    }
+  } catch {
+    edicaoAtual.value = null;
+  } finally {
+    carregando.value = false;
+  }
+});
 </script>

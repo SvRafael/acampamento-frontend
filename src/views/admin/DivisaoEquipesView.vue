@@ -7,17 +7,18 @@
           Divisão das 14 Equipes — {{ acampaStore.edicaoAtiva?.nome }}
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Modalidade: <strong>{{ acampaStore.edicaoAtiva?.modalidade }}</strong> •
-          Taxa Equipe: <strong>R$ {{ acampaStore.edicaoAtiva?.taxaEquipe?.toFixed(2) }}</strong>
+          Modalidade: <strong>{{ acampaStore.edicaoAtiva?.modalidade }}</strong> • Taxa Equipe:
+          <strong>R$ {{ acampaStore.edicaoAtiva?.taxaEquipe?.toFixed(2) }}</strong>
         </p>
       </v-col>
 
-      <v-col v-if="!acampaStore.edicaoAtivaEncerrada" cols="12" md="5" class="d-flex justify-md-end ga-2">
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-account-plus"
-          @click="abrirModalAlocar"
-        >
+      <v-col
+        v-if="!acampaStore.edicaoAtivaEncerrada"
+        cols="12"
+        md="5"
+        class="d-flex justify-md-end ga-2"
+      >
+        <v-btn color="primary" prepend-icon="mdi-account-plus" @click="abrirModalAlocar">
           Alocar Servo
         </v-btn>
       </v-col>
@@ -81,13 +82,7 @@
 
     <!-- Grid das Equipes -->
     <v-row>
-      <v-col
-        v-for="equipe in equipesVisiveis"
-        :key="equipe.codigo"
-        cols="12"
-        md="6"
-        xl="4"
-      >
+      <v-col v-for="equipe in equipesVisiveis" :key="equipe.codigo" cols="12" md="6" xl="4">
         <v-card class="h-100 d-flex flex-column">
           <!-- Cabeçalho Azul Marinho da Equipe -->
           <div class="bg-secondary pa-3 d-flex align-center justify-space-between">
@@ -96,14 +91,9 @@
               <span class="font-weight-bold text-subtitle-1">{{ equipe.nome }}</span>
             </div>
 
-            <v-chip
-              size="small"
-              color="primary"
-              variant="flat"
-              class="font-weight-bold"
-            >
+            <v-chip size="small" color="primary" variant="flat" class="font-weight-bold">
               {{ resumoEquipe(equipe.codigo).total }}
-              {{ resumoEquipe(equipe.codigo).total === 1 ? 'servo' : 'servos' }}
+              {{ resumoEquipe(equipe.codigo).total === 1 ? "servo" : "servos" }}
             </v-chip>
           </div>
 
@@ -114,15 +104,15 @@
             </v-chip>
             <v-chip size="x-small" color="secondary" variant="tonal" prepend-icon="mdi-account-tie">
               {{ resumoEquipe(equipe.codigo).adultos }}
-              {{ resumoEquipe(equipe.codigo).adultos === 1 ? 'adulto' : 'adultos' }}
+              {{ resumoEquipe(equipe.codigo).adultos === 1 ? "adulto" : "adultos" }}
             </v-chip>
             <v-chip size="x-small" color="primary" variant="tonal" prepend-icon="mdi-gender-male">
               {{ resumoEquipe(equipe.codigo).homens }}
-              {{ resumoEquipe(equipe.codigo).homens === 1 ? 'homem' : 'homens' }}
+              {{ resumoEquipe(equipe.codigo).homens === 1 ? "homem" : "homens" }}
             </v-chip>
             <v-chip size="x-small" color="primary" variant="tonal" prepend-icon="mdi-gender-female">
               {{ resumoEquipe(equipe.codigo).mulheres }}
-              {{ resumoEquipe(equipe.codigo).mulheres === 1 ? 'mulher' : 'mulheres' }}
+              {{ resumoEquipe(equipe.codigo).mulheres === 1 ? "mulher" : "mulheres" }}
             </v-chip>
           </div>
 
@@ -141,7 +131,7 @@
                 :key="membro.id"
                 variant="outlined"
                 class="pa-3"
-                style="cursor: pointer;"
+                style="cursor: pointer"
                 :style="estiloCardMembro(membro)"
                 @click="abrirFichaServo(membro)"
               >
@@ -219,7 +209,7 @@
                     variant="tonal"
                     prepend-icon="mdi-tent"
                   >
-                    Serve no {{ membro.qualOutroAcampamento || 'Outro Acamp.' }}
+                    Serve no {{ membro.qualOutroAcampamento || "Outro Acamp." }}
                   </v-chip>
 
                   <v-chip
@@ -274,7 +264,8 @@
           Alocar Servo em Equipe
         </v-card-title>
         <v-card-subtitle>
-          Escolha entre os inscritos na Equipe de Trabalho desta edição ou puxe direto do Banco Geral.
+          Escolha entre os inscritos na Equipe de Trabalho desta edição ou puxe direto do Banco
+          Geral.
         </v-card-subtitle>
 
         <v-card-text class="mt-3">
@@ -301,7 +292,8 @@
             density="compact"
             class="mb-3"
           >
-            Todos os servos inscritos na Equipe de Trabalho desta edição já estão alocados. Use a aba <strong>Banco Geral</strong> para adicionar novos servos.
+            Todos os servos inscritos na Equipe de Trabalho desta edição já estão alocados. Use a
+            aba <strong>Banco Geral</strong> para adicionar novos servos.
           </v-alert>
 
           <v-autocomplete
@@ -309,7 +301,11 @@
             :items="listaPessoasParaAlocar"
             :item-title="(p) => `${p.nomeCompleto} (${p.cpf}) — Fez ${p.modalidadeNivelMaximo}`"
             item-value="id"
-            :label="origemAlocacao === 'EDICAO' ? 'Selecionar Servo da Equipe da Edição *' : 'Pesquisar Servo no Banco Geral *'"
+            :label="
+              origemAlocacao === 'EDICAO'
+                ? 'Selecionar Servo da Equipe da Edição *'
+                : 'Pesquisar Servo no Banco Geral *'
+            "
             prepend-inner-icon="mdi-account-search"
             class="mb-2"
           />
@@ -321,17 +317,24 @@
               density="compact"
               class="mb-2"
             >
-              <strong>{{ elegibilidadePreview.apto ? 'Elegível:' : 'Atenção — Bloqueio de Nível:' }}</strong>
+              <strong>{{
+                elegibilidadePreview.apto ? "Elegível:" : "Atenção — Bloqueio de Nível:"
+              }}</strong>
               {{ elegibilidadePreview.motivo }}
             </v-alert>
 
             <v-card variant="outlined" class="pa-3 bg-background text-caption">
-              <div><strong>Talentos:</strong> {{ pessoaSelecionadaPreview.talentos || 'Não informado' }}</div>
+              <div>
+                <strong>Talentos:</strong>
+                {{ pessoaSelecionadaPreview.talentos || "Não informado" }}
+              </div>
               <div>
                 <strong>Histórico:</strong>
-                {{ (pessoaSelecionadaPreview.historicoEquipes || []).join(', ') || '1º Servir' }}
+                {{ (pessoaSelecionadaPreview.historicoEquipes || []).join(", ") || "1º Servir" }}
               </div>
-              <div><strong>Alergias:</strong> {{ pessoaSelecionadaPreview.alergias || 'Nenhuma' }}</div>
+              <div>
+                <strong>Alergias:</strong> {{ pessoaSelecionadaPreview.alergias || "Nenhuma" }}
+              </div>
             </v-card>
           </div>
 
@@ -389,72 +392,73 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { EQUIPES_14, validarElegibilidade } from '@/domain/regrasAcampamento'
-import ModalFichaServoEdicao from '@/components/ModalFichaServoEdicao.vue'
+import { ref, computed } from "vue";
+import { useAcampamentoStore } from "@/stores/acampamentoStore";
+import { EQUIPES_14, validarElegibilidade } from "@/domain/regrasAcampamento";
+import ModalFichaServoEdicao from "@/components/ModalFichaServoEdicao.vue";
 
-const acampaStore = useAcampamentoStore()
+const acampaStore = useAcampamentoStore();
 
-const busca = ref('')
-const filtroEquipe = ref('TODAS')
-const filtroAlerta = ref('TODOS')
+const busca = ref("");
+const filtroEquipe = ref("TODAS");
+const filtroAlerta = ref("TODOS");
 
 const opcoesFiltroEquipe = [
-  { codigo: 'TODAS', nome: 'Todas as 14 Equipes' },
+  { codigo: "TODAS", nome: "Todas as 14 Equipes" },
   ...EQUIPES_14.map((e) => ({ codigo: e.codigo, nome: e.nome })),
-]
+];
 
 const opcoesFiltroAlerta = [
-  { label: 'Todos os Servos', value: 'TODOS' },
-  { label: 'Bloqueados por Elegibilidade', value: 'INELEGIVEL' },
-  { label: 'Com Filho(a) Campista', value: 'FILHO_CAMPISTA' },
-  { label: 'Taxa Pendente / Parcial', value: 'PAGAMENTO_PENDENTE' },
-]
+  { label: "Todos os Servos", value: "TODOS" },
+  { label: "Bloqueados por Elegibilidade", value: "INELEGIVEL" },
+  { label: "Com Filho(a) Campista", value: "FILHO_CAMPISTA" },
+  { label: "Taxa Pendente / Parcial", value: "PAGAMENTO_PENDENTE" },
+];
 
 const servosSemEquipeNaEdicao = computed(() =>
-  acampaStore.equipeEnriquecidaEdicaoAtiva.filter((m) => !m.equipeAlocada)
-)
+  acampaStore.equipeEnriquecidaEdicaoAtiva.filter((m) => !m.equipeAlocada),
+);
 
 const equipesVisiveis = computed(() => {
-  if (filtroEquipe.value && filtroEquipe.value !== 'TODAS') {
-    return EQUIPES_14.filter((e) => e.codigo === filtroEquipe.value)
+  if (filtroEquipe.value && filtroEquipe.value !== "TODAS") {
+    return EQUIPES_14.filter((e) => e.codigo === filtroEquipe.value);
   }
-  return EQUIPES_14
-})
+  return EQUIPES_14;
+});
 
 function calcularIdade(dataNasc) {
-  if (!dataNasc) return 0
-  const hoje = new Date()
-  const nasc = new Date(`${dataNasc}T00:00:00`)
-  let idade = hoje.getFullYear() - nasc.getFullYear()
-  const mes = hoje.getMonth() - nasc.getMonth()
+  if (!dataNasc) return 0;
+  const hoje = new Date();
+  const nasc = new Date(`${dataNasc}T00:00:00`);
+  let idade = hoje.getFullYear() - nasc.getFullYear();
+  const mes = hoje.getMonth() - nasc.getMonth();
   if (mes < 0 || (mes === 0 && hoje.getDate() < nasc.getDate())) {
-    idade--
+    idade--;
   }
-  return idade
+  return idade;
 }
 
 function resumoEquipe(codigoEquipe) {
   const todosDaEquipe = acampaStore.equipeEnriquecidaEdicaoAtiva.filter(
-    (m) => m.equipeAlocada === codigoEquipe
-  )
+    (m) => m.equipeAlocada === codigoEquipe,
+  );
 
   return {
     total: todosDaEquipe.length,
     primeiroServir: todosDaEquipe.filter((m) => !m.pessoa.historicoEquipes?.length).length,
     adultos: todosDaEquipe.filter((m) => calcularIdade(m.pessoa.dataNascimento) >= 18).length,
-    homens: todosDaEquipe.filter((m) => (m.pessoa.sexo || '').toUpperCase().startsWith('M')).length,
-    mulheres: todosDaEquipe.filter((m) => (m.pessoa.sexo || '').toUpperCase().startsWith('F')).length,
-  }
+    homens: todosDaEquipe.filter((m) => (m.pessoa.sexo || "").toUpperCase().startsWith("M")).length,
+    mulheres: todosDaEquipe.filter((m) => (m.pessoa.sexo || "").toUpperCase().startsWith("F"))
+      .length,
+  };
 }
 
 function membrosPorEquipe(codigoEquipe) {
-  const termo = (busca.value || '').toLowerCase().trim()
+  const termo = (busca.value || "").toLowerCase().trim();
 
   return acampaStore.equipeEnriquecidaEdicaoAtiva
     .filter((m) => {
-      if (m.equipeAlocada !== codigoEquipe) return false
+      if (m.equipeAlocada !== codigoEquipe) return false;
 
       if (termo) {
         const textoBusca = [
@@ -462,128 +466,127 @@ function membrosPorEquipe(codigoEquipe) {
           m.pessoa.talentos,
           ...(m.pessoa.historicoEquipes || []),
         ]
-          .join(' ')
-          .toLowerCase()
-        if (!textoBusca.includes(termo)) return false
+          .join(" ")
+          .toLowerCase();
+        if (!textoBusca.includes(termo)) return false;
       }
 
-      if (filtroAlerta.value === 'INELEGIVEL' && m.elegibilidade.apto) return false
-      if (filtroAlerta.value === 'FILHO_CAMPISTA' && !m.temFilhoCampista) return false
-      if (filtroAlerta.value === 'PAGAMENTO_PENDENTE' && m.statusPagamento === 'PAGO') return false
+      if (filtroAlerta.value === "INELEGIVEL" && m.elegibilidade.apto) return false;
+      if (filtroAlerta.value === "FILHO_CAMPISTA" && !m.temFilhoCampista) return false;
+      if (filtroAlerta.value === "PAGAMENTO_PENDENTE" && m.statusPagamento === "PAGO") return false;
 
-      return true
+      return true;
     })
     .sort((a, b) => {
-      if (a.funcao === 'COORDENADOR' && b.funcao !== 'COORDENADOR') return -1
-      if (a.funcao !== 'COORDENADOR' && b.funcao === 'COORDENADOR') return 1
-      return (a.pessoa.nomeCompleto || '').localeCompare(b.pessoa.nomeCompleto || '')
-    })
+      if (a.funcao === "COORDENADOR" && b.funcao !== "COORDENADOR") return -1;
+      if (a.funcao !== "COORDENADOR" && b.funcao === "COORDENADOR") return 1;
+      return (a.pessoa.nomeCompleto || "").localeCompare(b.pessoa.nomeCompleto || "");
+    });
 }
 
 function estiloCardMembro(membro) {
   if (!membro.elegibilidade.apto) {
-    return 'cursor: pointer; border-color: #DC2626 !important; background-color: #FEF2F2;'
+    return "cursor: pointer; border-color: #DC2626 !important; background-color: #FEF2F2;";
   }
-  if (membro.funcao === 'COORDENADOR') {
-    return 'cursor: pointer; border-left: 4px solid #1E3A8A !important; border-color: #93C5FD; background-color: #F8FAFC;'
+  if (membro.funcao === "COORDENADOR") {
+    return "cursor: pointer; border-left: 4px solid #1E3A8A !important; border-color: #93C5FD; background-color: #F8FAFC;";
   }
-  return 'cursor: pointer; border-color: #CBD5E1;'
+  return "cursor: pointer; border-color: #CBD5E1;";
 }
 
 function corPagamento(status) {
-  if (status === 'PAGO') return 'success'
-  if (status === 'PARCIAL') return 'warning'
-  return 'error'
+  if (status === "PAGO") return "success";
+  if (status === "PARCIAL") return "warning";
+  return "error";
 }
 
 function labelStatusPagamento(status) {
-  if (status === 'PAGO') return 'Pagamento Completo'
-  if (status === 'PARCIAL') return 'Parcial'
-  return 'Pendente'
+  if (status === "PAGO") return "Pagamento Completo";
+  if (status === "PARCIAL") return "Parcial";
+  return "Pendente";
 }
 
 // Modal 1: Alocar Servo
-const dialogAlocar = ref(false)
-const origemAlocacao = ref('EDICAO')
+const dialogAlocar = ref(false);
+const origemAlocacao = ref("EDICAO");
 const novaAlocacao = ref({
   pessoaId: null,
-  equipeAlocada: 'ANJOS',
-  funcao: 'SERVO',
-})
+  equipeAlocada: "ANJOS",
+  funcao: "SERVO",
+});
 
 const listaPessoasParaAlocar = computed(() => {
-  if (origemAlocacao.value === 'EDICAO') {
-    return servosSemEquipeNaEdicao.value.map((m) => m.pessoa)
+  if (origemAlocacao.value === "EDICAO") {
+    return servosSemEquipeNaEdicao.value.map((m) => m.pessoa);
   }
-  return acampaStore.pessoasParoquiaAtiva
-})
+  return acampaStore.pessoasParoquiaAtiva;
+});
 
 const pessoaSelecionadaPreview = computed(
-  () => acampaStore.pessoasParoquiaAtiva.find((p) => p.id === novaAlocacao.value.pessoaId) || null
-)
+  () => acampaStore.pessoasParoquiaAtiva.find((p) => p.id === novaAlocacao.value.pessoaId) || null,
+);
 
 const elegibilidadePreview = computed(() => {
-  if (!pessoaSelecionadaPreview.value) return { apto: true, motivo: '' }
+  if (!pessoaSelecionadaPreview.value) return { apto: true, motivo: "" };
   return validarElegibilidade(
     pessoaSelecionadaPreview.value.modalidadeNivelMaximo,
     acampaStore.edicaoAtiva?.modalidade,
-    pessoaSelecionadaPreview.value.concluiuCasais
-  )
-})
+  );
+});
 
 function abrirModalAlocar(origemInicial = null) {
   origemAlocacao.value =
-    origemInicial || (servosSemEquipeNaEdicao.value.length > 0 ? 'EDICAO' : 'BANCO_GERAL')
+    origemInicial || (servosSemEquipeNaEdicao.value.length > 0 ? "EDICAO" : "BANCO_GERAL");
   novaAlocacao.value = {
     pessoaId: null,
-    equipeAlocada: 'ANJOS',
-    funcao: 'SERVO',
-  }
-  dialogAlocar.value = true
+    equipeAlocada: "ANJOS",
+    funcao: "SERVO",
+  };
+  dialogAlocar.value = true;
 }
 
 function confirmarAlocacao() {
   acampaStore.alocarServoNaEdicao({
     edicaoId: acampaStore.edicaoAtiva?.id,
     ...novaAlocacao.value,
-  })
-  dialogAlocar.value = false
-  textoSnackbar.value = 'Servo alocado na equipe com sucesso!'
-  snackbar.value = true
+  });
+  dialogAlocar.value = false;
+  textoSnackbar.value = "Servo alocado na equipe com sucesso!";
+  snackbar.value = true;
 }
 
 // Modal 2: Ficha Completa & Remanejamento
-const dialogFichaServo = ref(false)
-const membroSelecionado = ref(null)
+const dialogFichaServo = ref(false);
+const membroSelecionado = ref(null);
 
 function abrirFichaServo(membro) {
-  membroSelecionado.value = membro
-  dialogFichaServo.value = true
+  membroSelecionado.value = membro;
+  dialogFichaServo.value = true;
 }
 
 function salvarEdicaoFicha({ inscricaoId, campos }) {
-  acampaStore.atualizarAlocacaoEquipe(inscricaoId, campos)
-  dialogFichaServo.value = false
-  textoSnackbar.value = 'Servo remanejado / atualizado com sucesso!'
-  snackbar.value = true
+  acampaStore.atualizarAlocacaoEquipe(inscricaoId, campos);
+  dialogFichaServo.value = false;
+  textoSnackbar.value = "Servo remanejado / atualizado com sucesso!";
+  snackbar.value = true;
 }
 
 function cortarServoSelecionado(membro) {
-  if (!membro) return
-  const nome = membro.pessoa.nomeCompleto
-  acampaStore.cortarServoDaEdicao(membro.id)
-  dialogFichaServo.value = false
-  textoSnackbar.value = `${nome} foi cortado(a) desta edição e permanece salvo(a) no Banco Geral.`
-  snackbar.value = true
+  if (!membro) return;
+  const nome = membro.pessoa.nomeCompleto;
+  acampaStore.cortarServoDaEdicao(membro.id);
+  dialogFichaServo.value = false;
+  textoSnackbar.value = `${nome} foi cortado(a) desta edição e permanece salvo(a) no Banco Geral.`;
+  snackbar.value = true;
 }
 
-const snackbar = ref(false)
-const textoSnackbar = ref('')
+const snackbar = ref(false);
+const textoSnackbar = ref("");
 
 function copiarLinkAtualizacao(pessoa) {
-  const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtiva?.id}?cpf=${encodeURIComponent(pessoa.cpf)}`
-  navigator.clipboard.writeText(url)
-  textoSnackbar.value = `Link pré-preenchido de ${pessoa.nomeCompleto} copiado!`
-  snackbar.value = true
+  const url = `${window.location.origin}/inscricao/equipe/${acampaStore.edicaoAtiva?.id}?cpf=${encodeURIComponent(pessoa.cpf)}`;
+  navigator.clipboard.writeText(url);
+  textoSnackbar.value = `Link pré-preenchido de ${pessoa.nomeCompleto} copiado!`;
+  snackbar.value = true;
 }
 </script>

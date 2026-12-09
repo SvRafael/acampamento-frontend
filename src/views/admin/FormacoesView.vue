@@ -59,7 +59,10 @@
         </thead>
         <tbody>
           <tr v-if="servosFiltrados.length === 0">
-            <td :colspan="formacoesDaEdicao.length + 4" class="text-center py-6 text-medium-emphasis">
+            <td
+              :colspan="formacoesDaEdicao.length + 4"
+              class="text-center py-6 text-medium-emphasis"
+            >
               Nenhum servo encontrado.
             </td>
           </tr>
@@ -74,11 +77,7 @@
               </v-chip>
             </td>
 
-            <td
-              v-for="formacao in formacoesDaEdicao"
-              :key="formacao"
-              class="text-center"
-            >
+            <td v-for="formacao in formacoesDaEdicao" :key="formacao" class="text-center">
               <v-btn
                 size="x-small"
                 :color="corBotaoPresenca(membro.presencas?.[formacao])"
@@ -86,7 +85,7 @@
                 min-width="36"
                 @click="alternarPresenca(membro, formacao)"
               >
-                {{ membro.presencas?.[formacao] || '-' }}
+                {{ membro.presencas?.[formacao] || "-" }}
               </v-btn>
             </td>
 
@@ -97,15 +96,21 @@
             <td class="text-center">
               <v-chip
                 size="small"
-                :color="membro.estouroFaltas ? 'error' : membro.faltasNaoJustificadas === 1 ? 'warning' : 'success'"
+                :color="
+                  membro.estouroFaltas
+                    ? 'error'
+                    : membro.faltasNaoJustificadas === 1
+                      ? 'warning'
+                      : 'success'
+                "
                 variant="flat"
               >
                 {{
                   membro.estouroFaltas
-                    ? 'Estouro de Faltas'
+                    ? "Estouro de Faltas"
                     : membro.faltasNaoJustificadas === 1
-                    ? '1 Falta'
-                    : 'Regular'
+                      ? "1 Falta"
+                      : "Regular"
                 }}
               </v-chip>
             </td>
@@ -117,54 +122,57 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
-import { useAuthStore } from '@/stores/authStore'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { EQUIPES_14 } from '@/domain/regrasAcampamento'
+import { ref, computed } from "vue";
+import { useAuthStore } from "@/stores/authStore";
+import { useAcampamentoStore } from "@/stores/acampamentoStore";
+import { EQUIPES_14 } from "@/domain/regrasAcampamento";
 
-const authStore = useAuthStore()
-const acampaStore = useAcampamentoStore()
+const authStore = useAuthStore();
+const acampaStore = useAcampamentoStore();
 
-const busca = ref('')
-const filtroStatus = ref('TODOS')
+const busca = ref("");
+const filtroStatus = ref("TODOS");
 
 const formacoesDaEdicao = computed(
-  () => acampaStore.edicaoAtiva?.datasFormacoes || ['1ª Formação', '2ª Formação', '3ª Formação', 'Vivência']
-)
+  () =>
+    acampaStore.edicaoAtiva?.datasFormacoes || [
+      "1ª Formação",
+      "2ª Formação",
+      "3ª Formação",
+      "Vivência",
+    ],
+);
 
 const servosFiltrados = computed(() => {
-  const termo = (busca.value || '').toLowerCase().trim()
+  const termo = (busca.value || "").toLowerCase().trim();
   return acampaStore.equipeEnriquecidaEdicaoAtiva.filter((m) => {
     if (authStore.isCoordenacao && m.equipeAlocada !== authStore.usuario?.equipeCoordenada) {
-      return false
+      return false;
     }
-    if (termo && !(m.pessoa.nomeCompleto || '').toLowerCase().includes(termo)) {
-      return false
+    if (termo && !(m.pessoa.nomeCompleto || "").toLowerCase().includes(termo)) {
+      return false;
     }
-    if (filtroStatus.value === 'ESTOURO' && !m.estouroFaltas) return false
-    if (filtroStatus.value === 'ATENCAO' && m.faltasNaoJustificadas !== 1) return false
-    return true
-  })
-})
+    if (filtroStatus.value === "ESTOURO" && !m.estouroFaltas) return false;
+    if (filtroStatus.value === "ATENCAO" && m.faltasNaoJustificadas !== 1) return false;
+    return true;
+  });
+});
 
 function nomeEquipe(codigo) {
-  if (!codigo) return 'Aguardando divisão'
-  const custom = acampaStore.equipesFrenteAtiva.find((e) => e.codigo === codigo)
-  if (custom) return custom.nome
-  return EQUIPES_14.find((e) => e.codigo === codigo)?.nome || codigo
+  return acampaStore.obterNomeEquipe(codigo);
 }
 
 function corBotaoPresenca(status) {
-  if (status === 'P') return 'success'
-  if (status === 'F') return 'error'
-  if (status === 'J') return 'warning'
-  return 'grey'
+  if (status === "P") return "success";
+  if (status === "F") return "error";
+  if (status === "J") return "warning";
+  return "grey";
 }
 
 function alternarPresenca(membro, formacao) {
-  const ordem = [undefined, 'P', 'F', 'J']
-  const atual = membro.presencas?.[formacao]
-  const proximo = ordem[(ordem.indexOf(atual) + 1) % ordem.length]
-  acampaStore.registrarPresencaFormacao(membro.id, formacao, proximo)
+  const ordem = [undefined, "P", "F", "J"];
+  const atual = membro.presencas?.[formacao];
+  const proximo = ordem[(ordem.indexOf(atual) + 1) % ordem.length];
+  acampaStore.registrarPresencaFormacao(membro.id, formacao, proximo);
 }
 </script>

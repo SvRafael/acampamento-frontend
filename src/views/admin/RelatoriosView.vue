@@ -3,11 +3,10 @@
     <!-- Cabeçalho (oculto na impressão) -->
     <v-row class="mb-4 no-print" align="center">
       <v-col cols="12" md="7">
-        <h2 class="text-h5 font-weight-bold text-secondary">
-          Central de Relatórios & Exportação
-        </h2>
+        <h2 class="text-h5 font-weight-bold text-secondary">Central de Relatórios & Exportação</h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Exporte planilhas para Excel (.csv) ou gere versões limpas para impressão e PDF da edição ativa.
+          Exporte planilhas para Excel (.csv) ou gere versões limpas para impressão e PDF da edição
+          ativa.
         </p>
       </v-col>
 
@@ -90,7 +89,7 @@
                 { title: 'Todos os Servos Inscritos na Edição', value: 'TODOS' },
                 { title: 'Apenas Servos já Alocados em Equipes', value: 'ALOCADOS' },
                 { title: 'Apenas Coordenadores de Equipe', value: 'COORDENADORES' },
-                { title: 'Apenas Taxa Pendente / Parcial', value: 'PENDENTES' },
+                { title: 'Apenas Taxa / Camiseta Pendente ou Parcial', value: 'PENDENTES' },
               ]"
               label="Filtrar Equipe"
               hide-details
@@ -111,8 +110,12 @@
               {{ tituloDocumentoAtual }}
             </h3>
             <div class="text-caption text-medium-emphasis">
-              Edição: <strong>{{ acampaStore.edicaoAtiva.nome }}</strong> ({{ acampaStore.edicaoAtiva.modalidade }})
-              • Local: {{ acampaStore.edicaoAtiva.localEvento }}
+              Edição: <strong>{{ acampaStore.edicaoAtiva.nome }}</strong> ({{
+                acampaStore.edicaoAtiva.modalidade
+              }})
+              <span v-if="acampaStore.edicaoAtiva.localEvento">
+                • Local: {{ acampaStore.edicaoAtiva.localEvento }}
+              </span>
             </div>
           </div>
 
@@ -128,7 +131,7 @@
         <v-table v-if="tipoRelatorio === 'CAMPISTAS'" density="compact" class="border">
           <thead>
             <tr class="bg-secondary">
-              <th class="text-white" style="width: 50px;">#</th>
+              <th class="text-white" style="width: 50px">#</th>
               <th class="text-white">Nome do Campista</th>
               <th class="text-white">Nascimento</th>
               <th class="text-white">Responsável / Contato</th>
@@ -156,9 +159,9 @@
                 <div>{{ c.responsavelNome }}</div>
                 <div>{{ c.telefoneResponsavel }}</div>
               </td>
-              <td class="text-center font-weight-bold">{{ c.tamanhoCamiseta || '-' }}</td>
+              <td class="text-center font-weight-bold">{{ c.tamanhoCamiseta || "-" }}</td>
               <td class="text-center text-caption">
-                {{ c.usoImagemAceito ? 'Sim' : 'NÃO' }}
+                {{ c.usoImagemAceito ? "Sim" : "NÃO" }}
               </td>
               <td class="text-center text-caption font-weight-bold">
                 {{ c.statusPagamento }} (R$ {{ Number(c.valorPago || 0).toFixed(2) }})
@@ -174,14 +177,15 @@
               <th class="text-white">Equipe</th>
               <th class="text-white">Nome do Servo</th>
               <th class="text-white text-center">Função</th>
+              <th class="text-white text-center">Camisetas</th>
               <th class="text-white">WhatsApp</th>
               <th class="text-white text-center">Faltas</th>
-              <th class="text-white text-center">Taxa</th>
+              <th class="text-white text-center">Taxa & Camisetas</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="dadosEquipeGeral.length === 0">
-              <td colspan="6" class="text-center py-6 text-medium-emphasis">
+              <td colspan="7" class="text-center py-6 text-medium-emphasis">
                 Nenhum servo encontrado para o filtro selecionado.
               </td>
             </tr>
@@ -192,17 +196,31 @@
               <td>
                 <div class="font-weight-bold text-secondary">{{ m.pessoa.nomeCompleto }}</div>
                 <div class="text-caption text-medium-emphasis">
-                  Fez: {{ m.pessoa.modalidadeNivelMaximo }}
+                  Fez: {{ resumoCaminhada(m.pessoa) }}
                   <span v-if="m.pessoa.talentos"> • {{ m.pessoa.talentos }}</span>
                 </div>
               </td>
               <td class="text-center text-caption font-weight-bold">
-                {{ m.funcao === 'COORDENADOR' ? 'COORDENADOR' : 'Servo' }}
+                {{ m.funcao === "COORDENADOR" ? "COORDENADOR" : "Servo" }}
               </td>
-              <td class="text-caption">{{ m.pessoa.whatsapp || '-' }}</td>
+              <td class="text-center text-caption">
+                <div>
+                  <strong>Tema:</strong>
+                  {{ comprouCamiseta(m.tamanhoCamisetaTema) ? m.tamanhoCamisetaTema : "Não" }}
+                </div>
+                <div>
+                  <strong>Servir:</strong>
+                  {{ comprouCamiseta(m.tamanhoCamisetaServir) ? m.tamanhoCamisetaServir : "Não" }}
+                </div>
+              </td>
+              <td class="text-caption">{{ m.pessoa.whatsapp || "-" }}</td>
               <td class="text-center text-caption">{{ m.faltasNaoJustificadas }}</td>
               <td class="text-center text-caption font-weight-bold">
-                {{ m.statusPagamento }} (R$ {{ Number(m.valorPago || 0).toFixed(2) }})
+                {{ m.statusPagamento }}
+                <div>
+                  R$ {{ Number(m.valorPago || 0).toFixed(2) }} / R$
+                  {{ Number(m.valorTotalDevido || 0).toFixed(2) }}
+                </div>
               </td>
             </tr>
           </tbody>
@@ -221,8 +239,8 @@
               <v-card variant="outlined" class="pa-2 text-center bg-background">
                 <div class="text-caption">Homens / Mulheres</div>
                 <strong class="text-secondary">
-                  {{ dadosEquipeIndividual.filter((m) => m.pessoa.sexo === 'M').length }}M /
-                  {{ dadosEquipeIndividual.filter((m) => m.pessoa.sexo === 'F').length }}F
+                  {{ dadosEquipeIndividual.filter((m) => m.pessoa.sexo === "M").length }}M /
+                  {{ dadosEquipeIndividual.filter((m) => m.pessoa.sexo === "F").length }}F
                 </strong>
               </v-card>
             </v-col>
@@ -230,7 +248,10 @@
               <v-card variant="outlined" class="pa-2 text-center bg-background">
                 <div class="text-caption">1º Servir</div>
                 <strong class="text-primary">
-                  {{ dadosEquipeIndividual.filter((m) => !(m.pessoa.historicoEquipes || []).length).length }}
+                  {{
+                    dadosEquipeIndividual.filter((m) => !(m.pessoa.historicoEquipes || []).length)
+                      .length
+                  }}
                 </strong>
               </v-card>
             </v-col>
@@ -239,18 +260,19 @@
           <v-table density="compact" class="border">
             <thead>
               <tr class="bg-secondary">
-                <th class="text-white" style="width: 45px;">#</th>
+                <th class="text-white" style="width: 45px">#</th>
                 <th class="text-white">Nome Completo</th>
                 <th class="text-white text-center">Função</th>
+                <th class="text-white text-center">Camisetas</th>
                 <th class="text-white">WhatsApp</th>
                 <th class="text-white">Talentos / Observações</th>
                 <th class="text-white">Saúde / Alergias</th>
-                <th class="text-white text-center" style="width: 90px;">Check</th>
+                <th class="text-white text-center" style="width: 80px">Check</th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="dadosEquipeIndividual.length === 0">
-                <td colspan="7" class="text-center py-6 text-medium-emphasis">
+                <td colspan="8" class="text-center py-6 text-medium-emphasis">
                   Nenhum servo alocado nesta equipe até o momento.
                 </td>
               </tr>
@@ -259,17 +281,27 @@
                 <td>
                   <div class="font-weight-bold text-secondary">{{ m.pessoa.nomeCompleto }}</div>
                   <div class="text-caption text-medium-emphasis">
-                    Fez: {{ m.pessoa.modalidadeNivelMaximo }}
+                    Fez: {{ resumoCaminhada(m.pessoa) }}
                   </div>
                 </td>
                 <td class="text-center text-caption font-weight-bold">
-                  {{ m.funcao === 'COORDENADOR' ? 'COORDENADOR' : 'Servo' }}
+                  {{ m.funcao === "COORDENADOR" ? "COORDENADOR" : "Servo" }}
                 </td>
-                <td class="text-caption">{{ m.pessoa.whatsapp || '-' }}</td>
-                <td class="text-caption">{{ m.pessoa.talentos || '-' }}</td>
+                <td class="text-center text-caption">
+                  <div>
+                    <strong>Tema:</strong>
+                    {{ comprouCamiseta(m.tamanhoCamisetaTema) ? m.tamanhoCamisetaTema : "Não" }}
+                  </div>
+                  <div>
+                    <strong>Servir:</strong>
+                    {{ comprouCamiseta(m.tamanhoCamisetaServir) ? m.tamanhoCamisetaServir : "Não" }}
+                  </div>
+                </td>
+                <td class="text-caption">{{ m.pessoa.whatsapp || "-" }}</td>
+                <td class="text-caption">{{ m.pessoa.talentos || "-" }}</td>
                 <td class="text-caption">
                   <span v-if="m.pessoa.tipoSanguineo">Sangue {{ m.pessoa.tipoSanguineo }} • </span>
-                  <span>{{ m.pessoa.alergias || 'Nenhuma' }}</span>
+                  <span>{{ m.pessoa.alergias || "Nenhuma" }}</span>
                 </td>
                 <td class="text-center text-caption">[ &nbsp;&nbsp; ]</td>
               </tr>
@@ -299,7 +331,7 @@
               <td class="text-caption font-weight-bold">{{ item.grupo }}</td>
               <td class="font-weight-bold text-secondary">{{ item.nome }}</td>
               <td class="text-center text-caption font-weight-bold text-error">
-                {{ item.tipoSanguineo || '-' }}
+                {{ item.tipoSanguineo || "-" }}
               </td>
               <td class="text-caption">{{ item.alergias }}</td>
               <td class="text-caption">{{ item.medicamentos }}</td>
@@ -310,12 +342,13 @@
 
         <!-- 5. GRADE DE CAMISETAS (MALHARIA) -->
         <div v-if="tipoRelatorio === 'CAMISETAS'">
-          <v-table density="comfortable" class="border" style="max-width: 680px;">
+          <v-table density="comfortable" class="border" style="max-width: 820px">
             <thead>
               <tr class="bg-secondary">
                 <th class="text-white">Tamanho</th>
                 <th class="text-white text-center">Campistas</th>
-                <th class="text-white text-center">Equipe de Trabalho</th>
+                <th class="text-white text-center">Equipe (Camiseta Tema)</th>
+                <th class="text-white text-center">Equipe (Camiseta Servir)</th>
                 <th class="text-white text-center">Total Geral</th>
               </tr>
             </thead>
@@ -323,16 +356,20 @@
               <tr v-for="linha in dadosGradeCamisetas" :key="linha.tamanho">
                 <td class="font-weight-bold text-secondary">{{ linha.tamanho }}</td>
                 <td class="text-center">{{ linha.campistas }}</td>
-                <td class="text-center">{{ linha.equipe }}</td>
+                <td class="text-center">{{ linha.equipeTema }}</td>
+                <td class="text-center">{{ linha.equipeServir }}</td>
                 <td class="text-center font-weight-bold text-primary">{{ linha.total }}</td>
               </tr>
               <tr class="bg-background font-weight-bold">
-                <td>TOTAL GERAL</td>
+                <td>TOTAL A PRODUZIR</td>
                 <td class="text-center">
                   {{ dadosGradeCamisetas.reduce((acc, l) => acc + l.campistas, 0) }}
                 </td>
                 <td class="text-center">
-                  {{ dadosGradeCamisetas.reduce((acc, l) => acc + l.equipe, 0) }}
+                  {{ dadosGradeCamisetas.reduce((acc, l) => acc + l.equipeTema, 0) }}
+                </td>
+                <td class="text-center">
+                  {{ dadosGradeCamisetas.reduce((acc, l) => acc + l.equipeServir, 0) }}
                 </td>
                 <td class="text-center text-primary">
                   {{ dadosGradeCamisetas.reduce((acc, l) => acc + l.total, 0) }}
@@ -340,6 +377,13 @@
               </tr>
             </tbody>
           </v-table>
+
+          <div class="text-caption text-medium-emphasis mt-3">
+            Conferência da Equipe ({{ acampaStore.equipeEnriquecidaEdicaoAtiva.length }} servos
+            inscritos): <strong>{{ servosSemCamisetaTema }}</strong> optaram por não comprar a
+            Camiseta Tema e <strong>{{ servosSemCamisetaServir }}</strong> optaram por não comprar a
+            Camiseta do Servir.
+          </div>
         </div>
       </v-card>
     </template>
@@ -347,215 +391,246 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
-import { useAcampamentoStore } from '@/stores/acampamentoStore'
-import { EQUIPES_14, TAMANHOS_CAMISETA } from '@/domain/regrasAcampamento'
-import { exportarCsvExcel } from '@/utils/validadores'
+import { ref, computed, watch } from "vue";
+import { useAcampamentoStore } from "@/stores/acampamentoStore";
+import { EQUIPES_14, TAMANHOS_CAMISETA, comprouCamiseta } from "@/domain/regrasAcampamento";
+import { exportarCsvExcel } from "@/utils/validadores";
 
-const acampaStore = useAcampamentoStore()
+const acampaStore = useAcampamentoStore();
 
 const tiposRelatorio = [
-  { codigo: 'EQUIPE_INDIVIDUAL', titulo: 'Equipe por Divisão Individual (Ex: Apenas Anjos, Manutenção...)' },
-  { codigo: 'EQUIPE_GERAL', titulo: 'Toda a Equipe de Trabalho (Lista Geral de Servos)' },
-  { codigo: 'CAMPISTAS', titulo: 'Campistas Inscritos (Lista Completa)' },
-  { codigo: 'ENFERMARIA', titulo: 'Ficha da Enfermaria & Saúde (Alergias e Remédios)' },
-  { codigo: 'CAMISETAS', titulo: 'Grade de Camisetas por Tamanho (Malharia)' },
-]
+  {
+    codigo: "EQUIPE_INDIVIDUAL",
+    titulo: "Equipe por Divisão Individual (Ex: Apenas Anjos, Manutenção...)",
+  },
+  { codigo: "EQUIPE_GERAL", titulo: "Toda a Equipe de Trabalho (Lista Geral de Servos)" },
+  { codigo: "CAMPISTAS", titulo: "Campistas Inscritos (Lista Completa)" },
+  { codigo: "ENFERMARIA", titulo: "Ficha da Enfermaria & Saúde (Alergias e Remédios)" },
+  { codigo: "CAMISETAS", titulo: "Grade de Camisetas por Tamanho (Malharia)" },
+];
 
-const tipoRelatorio = ref('EQUIPE_INDIVIDUAL')
-const equipeSelecionadaCodigo = ref(null)
-const filtroCampistas = ref('TODOS')
-const filtroEquipeGeral = ref('TODOS')
+const tipoRelatorio = ref("EQUIPE_INDIVIDUAL");
+const equipeSelecionadaCodigo = ref(null);
+const filtroCampistas = ref("TODOS");
+const filtroEquipeGeral = ref("TODOS");
 
 const opcoesEquipesDivisao = computed(() => [
   ...acampaStore.equipesFrenteAtiva.map((e) => ({
     codigo: e.codigo,
     nome: `Equipe: ${e.nome}`,
   })),
-  { codigo: 'SEM_EQUIPE', nome: 'Aguardando Divisão (Sem Equipe)' },
-])
+  { codigo: "SEM_EQUIPE", nome: "Aguardando Divisão (Sem Equipe)" },
+]);
 
 watch(
   () => acampaStore.equipesFrenteAtiva,
   (lista) => {
     if (lista.length > 0 && !equipeSelecionadaCodigo.value) {
-      equipeSelecionadaCodigo.value = lista[0].codigo
+      equipeSelecionadaCodigo.value = lista[0].codigo;
     }
   },
-  { immediate: true }
-)
+  { immediate: true },
+);
 
 function nomeEquipe(codigo) {
-  if (!codigo || codigo === 'SEM_EQUIPE') return 'Aguardando Divisão'
-  const custom = acampaStore.equipesFrenteAtiva.find((e) => e.codigo === codigo)
-  if (custom) return custom.nome
-  return EQUIPES_14.find((e) => e.codigo === codigo)?.nome || codigo
+  if (!codigo || codigo === "SEM_EQUIPE") return "Aguardando Divisão";
+  const custom = acampaStore.equipesFrenteAtiva.find((e) => e.codigo === codigo);
+  if (custom) return custom.nome;
+  return EQUIPES_14.find((e) => e.codigo === codigo)?.nome || codigo;
+}
+
+function resumoCaminhada(pessoa) {
+  if (Array.isArray(pessoa?.modalidadesConcluidas) && pessoa.modalidadesConcluidas.length > 0) {
+    return pessoa.modalidadesConcluidas.join(", ");
+  }
+  return pessoa?.modalidadeNivelMaximo || "-";
 }
 
 function formatarData(iso) {
-  if (!iso || !iso.includes('-')) return iso || '-'
-  const [a, m, d] = iso.split('-')
-  return `${d}/${m}/${a}`
+  if (!iso || !iso.includes("-")) return iso || "-";
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a}`;
 }
 
 const dataEmissaoAtual = computed(() =>
-  new Date().toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-)
+  new Date().toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }),
+);
 
 // ==================== DADOS PROCESSADOS POR RELATÓRIO ====================
 
 const dadosCampistas = computed(() => {
   return acampaStore.campistasEdicaoAtiva.filter((c) => {
-    if (filtroCampistas.value === 'PENDENTES' && c.statusPagamento === 'PAGO') return false
-    if (filtroCampistas.value === 'MEDICO' && !c.possuiAlertaMedico) return false
-    if (filtroCampistas.value === 'SEM_IMAGEM' && c.usoImagemAceito) return false
-    return true
-  })
-})
+    if (filtroCampistas.value === "PENDENTES" && c.statusPagamento === "PAGO") return false;
+    if (filtroCampistas.value === "MEDICO" && !c.possuiAlertaMedico) return false;
+    if (filtroCampistas.value === "SEM_IMAGEM" && c.usoImagemAceito) return false;
+    return true;
+  });
+});
 
 const dadosEquipeGeral = computed(() => {
   return acampaStore.equipeEnriquecidaEdicaoAtiva
     .filter((m) => {
-      if (filtroEquipeGeral.value === 'ALOCADOS' && !m.equipeAlocada) return false
-      if (filtroEquipeGeral.value === 'COORDENADORES' && m.funcao !== 'COORDENADOR') return false
-      if (filtroEquipeGeral.value === 'PENDENTES' && m.statusPagamento === 'PAGO') return false
-      return true
+      if (filtroEquipeGeral.value === "ALOCADOS" && !m.equipeAlocada) return false;
+      if (filtroEquipeGeral.value === "COORDENADORES" && m.funcao !== "COORDENADOR") return false;
+      if (filtroEquipeGeral.value === "PENDENTES" && m.statusPagamento === "PAGO") return false;
+      return true;
     })
     .slice()
     .sort((a, b) => {
-      const eqA = nomeEquipe(a.equipeAlocada)
-      const eqB = nomeEquipe(b.equipeAlocada)
-      if (eqA !== eqB) return eqA.localeCompare(eqB)
-      if (a.funcao === 'COORDENADOR' && b.funcao !== 'COORDENADOR') return -1
-      if (a.funcao !== 'COORDENADOR' && b.funcao === 'COORDENADOR') return 1
-      return (a.pessoa.nomeCompleto || '').localeCompare(b.pessoa.nomeCompleto || '')
-    })
-})
+      const eqA = nomeEquipe(a.equipeAlocada);
+      const eqB = nomeEquipe(b.equipeAlocada);
+      if (eqA !== eqB) return eqA.localeCompare(eqB);
+      if (a.funcao === "COORDENADOR" && b.funcao !== "COORDENADOR") return -1;
+      if (a.funcao !== "COORDENADOR" && b.funcao === "COORDENADOR") return 1;
+      return (a.pessoa.nomeCompleto || "").localeCompare(b.pessoa.nomeCompleto || "");
+    });
+});
 
 const dadosEquipeIndividual = computed(() => {
   return acampaStore.equipeEnriquecidaEdicaoAtiva
     .filter((m) => {
-      if (equipeSelecionadaCodigo.value === 'SEM_EQUIPE') return !m.equipeAlocada
-      return m.equipeAlocada === equipeSelecionadaCodigo.value
+      if (equipeSelecionadaCodigo.value === "SEM_EQUIPE") return !m.equipeAlocada;
+      return m.equipeAlocada === equipeSelecionadaCodigo.value;
     })
     .slice()
     .sort((a, b) => {
-      if (a.funcao === 'COORDENADOR' && b.funcao !== 'COORDENADOR') return -1
-      if (a.funcao !== 'COORDENADOR' && b.funcao === 'COORDENADOR') return 1
-      return (a.pessoa.nomeCompleto || '').localeCompare(b.pessoa.nomeCompleto || '')
-    })
-})
+      if (a.funcao === "COORDENADOR" && b.funcao !== "COORDENADOR") return -1;
+      if (a.funcao !== "COORDENADOR" && b.funcao === "COORDENADOR") return 1;
+      return (a.pessoa.nomeCompleto || "").localeCompare(b.pessoa.nomeCompleto || "");
+    });
+});
 
 const dadosEnfermaria = computed(() => {
-  const lista = []
+  const lista = [];
 
   acampaStore.campistasEdicaoAtiva.forEach((c) => {
     const meds = (c.medicamentosContinuos || [])
-      .map((med) => `${med.nome} (${[med.manha && `M:${med.manha}`, med.tarde && `T:${med.tarde}`, med.noite && `N:${med.noite}`].filter(Boolean).join(' ')})`)
-      .join(' | ')
+      .map(
+        (med) =>
+          `${med.nome} (${[med.manha && `M:${med.manha}`, med.tarde && `T:${med.tarde}`, med.noite && `N:${med.noite}`].filter(Boolean).join(" ")})`,
+      )
+      .join(" | ");
 
     if (c.possuiAlertaMedico || meds) {
       lista.push({
         id: `enf-cmp-${c.id}`,
         grupo: `Campista #${c.numeroInscricao}`,
         nome: c.nomeCompleto,
-        tipoSanguineo: '-',
-        alergias: c.descricaoMedica || 'Alerta médico sinalizado',
-        medicamentos: meds || 'Nenhum contínuo',
+        tipoSanguineo: "-",
+        alergias: c.descricaoMedica || "Alerta médico sinalizado",
+        medicamentos: meds || "Nenhum contínuo",
         contato: `${c.responsavelNome} (${c.telefoneResponsavel})`,
-      })
+      });
     }
-  })
+  });
 
   acampaStore.equipeEnriquecidaEdicaoAtiva.forEach((m) => {
-    const alergia = (m.pessoa.alergias || '').trim()
-    const temAlergia =
-      alergia && !['nenhuma', 'não', 'nao', '-'].includes(alergia.toLowerCase())
+    const alergia = (m.pessoa.alergias || "").trim();
+    const temAlergia = alergia && !["nenhuma", "não", "nao", "-"].includes(alergia.toLowerCase());
 
     if (temAlergia) {
       lista.push({
         id: `enf-srv-${m.id}`,
         grupo: `Equipe (${nomeEquipe(m.equipeAlocada)})`,
         nome: m.pessoa.nomeCompleto,
-        tipoSanguineo: m.pessoa.tipoSanguineo || '-',
+        tipoSanguineo: m.pessoa.tipoSanguineo || "-",
         alergias: alergia,
-        medicamentos: '-',
-        contato: m.pessoa.whatsapp || '-',
-      })
+        medicamentos: "-",
+        contato: m.pessoa.whatsapp || "-",
+      });
     }
-  })
+  });
 
-  return lista
-})
+  return lista;
+});
 
 const dadosGradeCamisetas = computed(() => {
-  const tamanhos = [...TAMANHOS_CAMISETA, 'Não Inf.']
+  const tamanhos = [...TAMANHOS_CAMISETA, "Não Inf."];
   return tamanhos.map((tam) => {
     const qtdCampistas = acampaStore.campistasEdicaoAtiva.filter(
-      (c) => (c.tamanhoCamiseta || 'Não Inf.') === tam
-    ).length
-    const qtdEquipe = acampaStore.equipeEnriquecidaEdicaoAtiva.filter(
-      (m) => (m.pessoa.tamanhoCamiseta || 'Não Inf.') === tam
-    ).length
+      (c) => (c.tamanhoCamiseta || "Não Inf.") === tam,
+    ).length;
+
+    const qtdEquipeTema = acampaStore.equipeEnriquecidaEdicaoAtiva.filter(
+      (m) => comprouCamiseta(m.tamanhoCamisetaTema) && m.tamanhoCamisetaTema === tam,
+    ).length;
+
+    const qtdEquipeServir = acampaStore.equipeEnriquecidaEdicaoAtiva.filter(
+      (m) => comprouCamiseta(m.tamanhoCamisetaServir) && m.tamanhoCamisetaServir === tam,
+    ).length;
 
     return {
       tamanho: tam,
       campistas: qtdCampistas,
-      equipe: qtdEquipe,
-      total: qtdCampistas + qtdEquipe,
-    }
-  })
-})
+      equipeTema: qtdEquipeTema,
+      equipeServir: qtdEquipeServir,
+      total: qtdCampistas + qtdEquipeTema + qtdEquipeServir,
+    };
+  });
+});
+
+const servosSemCamisetaTema = computed(
+  () =>
+    acampaStore.equipeEnriquecidaEdicaoAtiva.filter((m) => !comprouCamiseta(m.tamanhoCamisetaTema))
+      .length,
+);
+
+const servosSemCamisetaServir = computed(
+  () =>
+    acampaStore.equipeEnriquecidaEdicaoAtiva.filter(
+      (m) => !comprouCamiseta(m.tamanhoCamisetaServir),
+    ).length,
+);
 
 const tituloDocumentoAtual = computed(() => {
-  if (tipoRelatorio.value === 'EQUIPE_INDIVIDUAL') {
-    return `Relação de Servos — ${nomeEquipe(equipeSelecionadaCodigo.value)}`
+  if (tipoRelatorio.value === "EQUIPE_INDIVIDUAL") {
+    return `Relação de Servos — ${nomeEquipe(equipeSelecionadaCodigo.value)}`;
   }
-  return tiposRelatorio.find((t) => t.codigo === tipoRelatorio.value)?.titulo || 'Relatório'
-})
+  return tiposRelatorio.find((t) => t.codigo === tipoRelatorio.value)?.titulo || "Relatório";
+});
 
 const totalRegistrosAtual = computed(() => {
-  if (tipoRelatorio.value === 'CAMPISTAS') return dadosCampistas.value.length
-  if (tipoRelatorio.value === 'EQUIPE_GERAL') return dadosEquipeGeral.value.length
-  if (tipoRelatorio.value === 'EQUIPE_INDIVIDUAL') return dadosEquipeIndividual.value.length
-  if (tipoRelatorio.value === 'ENFERMARIA') return dadosEnfermaria.value.length
-  return acampaStore.campistasEdicaoAtiva.length + acampaStore.equipeEnriquecidaEdicaoAtiva.length
-})
+  if (tipoRelatorio.value === "CAMPISTAS") return dadosCampistas.value.length;
+  if (tipoRelatorio.value === "EQUIPE_GERAL") return dadosEquipeGeral.value.length;
+  if (tipoRelatorio.value === "EQUIPE_INDIVIDUAL") return dadosEquipeIndividual.value.length;
+  if (tipoRelatorio.value === "ENFERMARIA") return dadosEnfermaria.value.length;
+  return acampaStore.campistasEdicaoAtiva.length + acampaStore.equipeEnriquecidaEdicaoAtiva.length;
+});
 
 // ==================== AÇÕES: IMPRIMIR PDF & EXPORTAR EXCEL ====================
 
 function imprimirPdf() {
-  window.print()
+  window.print();
 }
 
 function baixarExcel() {
-  const slugEdicao = (acampaStore.edicaoAtiva?.nome || 'edicao')
+  const slugEdicao = (acampaStore.edicaoAtiva?.nome || "edicao")
     .toLowerCase()
-    .replace(/[^a-z0-9]/g, '_')
+    .replace(/[^a-z0-9]/g, "_");
 
-  if (tipoRelatorio.value === 'CAMPISTAS') {
+  if (tipoRelatorio.value === "CAMPISTAS") {
     exportarCsvExcel(
       `campistas_${slugEdicao}`,
       [
-        'Inscricao',
-        'Nome Completo',
-        'CPF',
-        'Data Nascimento',
-        'Sexo',
-        'Responsavel',
-        'Telefone Responsavel',
-        'Camiseta',
-        'Alerta Medico',
-        'Descricao Medica',
-        'Uso Imagem',
-        'Status Pagamento',
-        'Valor Pago (R$)',
+        "Inscricao",
+        "Nome Completo",
+        "CPF",
+        "Data Nascimento",
+        "Sexo",
+        "Responsavel",
+        "Telefone Responsavel",
+        "Camiseta",
+        "Alerta Medico",
+        "Descricao Medica",
+        "Uso Imagem",
+        "Status Pagamento",
+        "Valor Pago (R$)",
       ],
       dadosCampistas.value.map((c) => [
         c.numeroInscricao,
@@ -566,32 +641,37 @@ function baixarExcel() {
         c.responsavelNome,
         c.telefoneResponsavel,
         c.tamanhoCamiseta,
-        c.possuiAlertaMedico ? 'SIM' : 'NAO',
+        c.possuiAlertaMedico ? "SIM" : "NAO",
         c.descricaoMedica,
-        c.usoImagemAceito ? 'AUTORIZADO' : 'NAO AUTORIZADO',
+        c.usoImagemAceito ? "AUTORIZADO" : "NAO AUTORIZADO",
         c.statusPagamento,
-        Number(c.valorPago || 0).toFixed(2).replace('.', ','),
-      ])
-    )
-    return
+        Number(c.valorPago || 0)
+          .toFixed(2)
+          .replace(".", ","),
+      ]),
+    );
+    return;
   }
 
-  if (tipoRelatorio.value === 'EQUIPE_GERAL') {
+  if (tipoRelatorio.value === "EQUIPE_GERAL") {
     exportarCsvExcel(
       `equipe_geral_${slugEdicao}`,
       [
-        'Equipe',
-        'Funcao',
-        'Nome Completo',
-        'CPF',
-        'Sexo',
-        'WhatsApp',
-        'Acampamento Concluido',
-        'Talentos',
-        'Faltas',
-        'Uso Imagem',
-        'Status Taxa',
-        'Valor Pago (R$)',
+        "Equipe",
+        "Funcao",
+        "Nome Completo",
+        "CPF",
+        "Sexo",
+        "WhatsApp",
+        "Acampamento Concluido",
+        "Camiseta Tema",
+        "Camiseta Servir",
+        "Talentos",
+        "Faltas",
+        "Uso Imagem",
+        "Status Pagamento",
+        "Total Devido (R$)",
+        "Valor Pago (R$)",
       ],
       dadosEquipeGeral.value.map((m) => [
         nomeEquipe(m.equipeAlocada),
@@ -600,35 +680,44 @@ function baixarExcel() {
         m.pessoa.cpf,
         m.pessoa.sexo,
         m.pessoa.whatsapp,
-        m.pessoa.modalidadeNivelMaximo,
+        resumoCaminhada(m.pessoa),
+        comprouCamiseta(m.tamanhoCamisetaTema) ? m.tamanhoCamisetaTema : "NAO COMPROU",
+        comprouCamiseta(m.tamanhoCamisetaServir) ? m.tamanhoCamisetaServir : "NAO COMPROU",
         m.pessoa.talentos,
         m.faltasNaoJustificadas,
-        m.pessoa.usoImagemAceito ? 'AUTORIZADO' : 'NAO AUTORIZADO',
+        m.pessoa.usoImagemAceito ? "AUTORIZADO" : "NAO AUTORIZADO",
         m.statusPagamento,
-        Number(m.valorPago || 0).toFixed(2).replace('.', ','),
-      ])
-    )
-    return
+        Number(m.valorTotalDevido || 0)
+          .toFixed(2)
+          .replace(".", ","),
+        Number(m.valorPago || 0)
+          .toFixed(2)
+          .replace(".", ","),
+      ]),
+    );
+    return;
   }
 
-  if (tipoRelatorio.value === 'EQUIPE_INDIVIDUAL') {
+  if (tipoRelatorio.value === "EQUIPE_INDIVIDUAL") {
     const slugEq = nomeEquipe(equipeSelecionadaCodigo.value)
       .toLowerCase()
-      .replace(/[^a-z0-9]/g, '_')
+      .replace(/[^a-z0-9]/g, "_");
     exportarCsvExcel(
       `equipe_${slugEq}_${slugEdicao}`,
       [
-        'Equipe',
-        'Funcao',
-        'Nome Completo',
-        'CPF',
-        'Sexo',
-        'WhatsApp',
-        'Acampamento Concluido',
-        'Talentos',
-        'Tipo Sanguineo',
-        'Alergias',
-        'Status Taxa',
+        "Equipe",
+        "Funcao",
+        "Nome Completo",
+        "CPF",
+        "Sexo",
+        "WhatsApp",
+        "Acampamento Concluido",
+        "Camiseta Tema",
+        "Camiseta Servir",
+        "Talentos",
+        "Tipo Sanguineo",
+        "Alergias",
+        "Status Pagamento",
       ],
       dadosEquipeIndividual.value.map((m) => [
         nomeEquipe(m.equipeAlocada),
@@ -637,20 +726,29 @@ function baixarExcel() {
         m.pessoa.cpf,
         m.pessoa.sexo,
         m.pessoa.whatsapp,
-        m.pessoa.modalidadeNivelMaximo,
+        resumoCaminhada(m.pessoa),
+        comprouCamiseta(m.tamanhoCamisetaTema) ? m.tamanhoCamisetaTema : "NAO COMPROU",
+        comprouCamiseta(m.tamanhoCamisetaServir) ? m.tamanhoCamisetaServir : "NAO COMPROU",
         m.pessoa.talentos,
         m.pessoa.tipoSanguineo,
         m.pessoa.alergias,
         m.statusPagamento,
-      ])
-    )
-    return
+      ]),
+    );
+    return;
   }
 
-  if (tipoRelatorio.value === 'ENFERMARIA') {
+  if (tipoRelatorio.value === "ENFERMARIA") {
     exportarCsvExcel(
       `enfermaria_saude_${slugEdicao}`,
-      ['Grupo', 'Nome', 'Tipo Sanguineo', 'Alergias / Descricao', 'Medicamentos Continuos', 'Contato'],
+      [
+        "Grupo",
+        "Nome",
+        "Tipo Sanguineo",
+        "Alergias / Descricao",
+        "Medicamentos Continuos",
+        "Contato",
+      ],
       dadosEnfermaria.value.map((item) => [
         item.grupo,
         item.nome,
@@ -658,17 +756,23 @@ function baixarExcel() {
         item.alergias,
         item.medicamentos,
         item.contato,
-      ])
-    )
-    return
+      ]),
+    );
+    return;
   }
 
-  if (tipoRelatorio.value === 'CAMISETAS') {
+  if (tipoRelatorio.value === "CAMISETAS") {
     exportarCsvExcel(
       `grade_camisetas_${slugEdicao}`,
-      ['Tamanho', 'Campistas', 'Equipe de Trabalho', 'Total Geral'],
-      dadosGradeCamisetas.value.map((l) => [l.tamanho, l.campistas, l.equipe, l.total])
-    )
+      ["Tamanho", "Campistas", "Equipe (Camiseta Tema)", "Equipe (Camiseta Servir)", "Total Geral"],
+      dadosGradeCamisetas.value.map((l) => [
+        l.tamanho,
+        l.campistas,
+        l.equipeTema,
+        l.equipeServir,
+        l.total,
+      ]),
+    );
   }
 }
 </script>
