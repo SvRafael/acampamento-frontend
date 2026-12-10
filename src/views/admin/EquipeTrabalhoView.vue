@@ -7,7 +7,7 @@
           Equipe de Trabalho — {{ acampaStore.edicaoAtiva?.nome }}
         </h2>
         <p class="text-body-2 text-medium-emphasis mt-1">
-          Modalidade: <strong>{{ acampaStore.edicaoAtiva?.modalidade }}</strong> • Taxa Equipe:
+          Modalidade: <strong>{{ modalidadeEdicaoAtual }}</strong> • Taxa Equipe:
           <strong>{{ formatarMoeda(taxaEquipeEdicao) }}</strong>
           <span v-if="valorCamisetaTemaEdicao > 0">
             • Camiseta Tema: <strong>{{ formatarMoeda(valorCamisetaTemaEdicao) }}</strong>
@@ -84,7 +84,7 @@
         <v-col cols="12" md="5">
           <v-text-field
             v-model="busca"
-            label="Buscar por nome, CPF, talento ou equipe..."
+            label="Buscar por nome, CPF, talento, histórico ou equipe..."
             prepend-inner-icon="mdi-magnify"
             hide-details
             clearable
@@ -243,6 +243,14 @@
                   variant="outlined"
                 >
                   {{ h }}
+                </v-chip>
+                <v-chip
+                  v-if="!(membro.pessoa.historicoEquipes || []).length"
+                  size="x-small"
+                  color="info"
+                  variant="outlined"
+                >
+                  1º Servir
                 </v-chip>
               </div>
             </td>
@@ -448,6 +456,7 @@
     <ModalFichaServoEdicao
       v-model="dialogFichaServo"
       :membro="membroSelecionado"
+      :edicao="acampaStore.edicaoAtiva"
       :taxa-integral="membroSelecionado ? totalDevidoMembro(membroSelecionado) : taxaEquipeEdicao"
       :somente-leitura="acampaStore.edicaoAtivaEncerrada"
       @salvar="salvarEdicaoFicha"
@@ -503,6 +512,14 @@ const busca = ref("");
 const filtroAlocacao = ref("TODOS");
 const filtroPagamento = ref("TODOS");
 const salvando = ref(false);
+
+const modalidadeEdicaoAtual = computed(
+  () =>
+    acampaStore.edicaoAtiva?.modalidadeCodigo ||
+    acampaStore.edicaoAtiva?.modalidade ||
+    acampaStore.modalidadeLogada ||
+    "FAC",
+);
 
 const taxaEquipeEdicao = computed(() =>
   Number(acampaStore.edicaoAtiva?.taxaEquipe ?? acampaStore.edicaoAtiva?.valorEquipe ?? 0),
@@ -570,6 +587,7 @@ const servosFiltrados = computed(() => {
         m.pessoa.nomeCompleto,
         m.pessoa.cpf,
         m.pessoa.talentos,
+        ...(m.pessoa.historicoEquipes || []),
         nomeEquipe(m.equipeAlocada),
         m.tamanhoCamisetaTema,
         m.tamanhoCamisetaServir,
@@ -644,7 +662,9 @@ const resumoNovoMembro = computed(() =>
 );
 
 const opcoesBancoGeral = computed(() => {
-  const idsJaNaEdicao = new Set(acampaStore.equipeEnriquecidaEdicaoAtiva.map((m) => m.pessoaId));
+  const idsJaNaEdicao = new Set(
+    acampaStore.equipeEnriquecidaEdicaoAtiva.map((m) => m.pessoa?.id || m.pessoaId),
+  );
   return acampaStore.pessoasParoquiaAtiva.map((p) => {
     const jaNaEdicao = idsJaNaEdicao.has(p.id);
     const resumo = resumoCaminhadaPessoa(p, true);
@@ -666,7 +686,7 @@ const elegibilidadePreview = computed(() => {
   if (!pessoaPreview.value) return { apto: true, motivo: "" };
   return validarElegibilidade(
     pessoaPreview.value.modalidadesConcluidas || pessoaPreview.value.modalidadeNivelMaximo,
-    acampaStore.edicaoAtiva?.modalidade,
+    modalidadeEdicaoAtual.value,
     acampaStore.modalidadesParoquiaAtiva,
   );
 });

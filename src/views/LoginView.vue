@@ -22,38 +22,13 @@
               {{ erro }}
             </v-alert>
 
-            <!-- ==================== ABA 1: LOGIN ==================== -->
+            <!-- ==================== ABA 1: LOGIN (APENAS E-MAIL E SENHA) ==================== -->
             <v-form v-if="abaAtiva === 'login'" @submit.prevent="realizarLogin">
-              <v-autocomplete
-                v-model="formLogin.paroquiaIdSelecionada"
-                :items="acampaStore.paroquiasPublicas"
-                item-title="nome"
-                item-value="id"
-                label="Paróquia (Opcional - filtra as frentes)"
-                prepend-inner-icon="mdi-church"
-                :loading="carregandoParoquias"
-                clearable
-              >
-                <template #item="{ props, item }">
-                  <v-list-item v-bind="props" :subtitle="item.raw.cidade" />
-                </template>
-              </v-autocomplete>
-
-              <v-select
-                v-if="formLogin.paroquiaIdSelecionada"
-                v-model="formLogin.modalidade"
-                :items="frentesLogin"
-                item-title="label"
-                item-value="codigo"
-                label="Frente / Acampamento"
-                prepend-inner-icon="mdi-compass-outline"
-                clearable
-              />
-
               <v-text-field
                 v-model="formLogin.email"
                 label="E-mail da Direção *"
                 type="email"
+                autocomplete="email"
                 prepend-inner-icon="mdi-email-outline"
                 required
               />
@@ -61,6 +36,7 @@
               <v-text-field
                 v-model="formLogin.senha"
                 label="Senha de Acesso *"
+                autocomplete="current-password"
                 prepend-inner-icon="mdi-lock-outline"
                 :type="mostrarSenha ? 'text' : 'password'"
                 :append-inner-icon="mostrarSenha ? 'mdi-eye-off' : 'mdi-eye'"
@@ -82,14 +58,20 @@
 
             <!-- ==================== ABA 2: ONBOARDING SAAS (5 DIAS GRÁTIS) ==================== -->
             <v-form v-else @submit.prevent="realizarOnboarding">
-              <v-select
+              <v-autocomplete
                 v-model="formCadastro.paroquiaIdExistente"
                 :items="opcoesParoquiaCadastro"
                 item-title="label"
                 item-value="value"
-                label="Onde deseja criar este acesso? *"
+                label="Pesquise sua Paróquia ou crie uma nova *"
+                placeholder="Digite o nome da paróquia ou cidade..."
                 prepend-inner-icon="mdi-church"
-              />
+                :loading="carregandoParoquias"
+              >
+                <template #item="{ props, item }">
+                  <v-list-item v-bind="props" :subtitle="item.raw.subtitulo" />
+                </template>
+              </v-autocomplete>
 
               <!-- Bloco Nova Paróquia + Plano SaaS -->
               <template v-if="isNovaParoquia">
@@ -141,13 +123,25 @@
                   required
                 />
 
-                <v-text-field
-                  v-model="formCadastro.novaParoquiaCidade"
-                  label="Cidade / UF *"
-                  placeholder="Ex.: Pompéia - SP"
-                  prepend-inner-icon="mdi-map-marker-outline"
-                  required
-                />
+                <v-row dense>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="formCadastro.novaParoquiaCidade"
+                      label="Cidade / UF *"
+                      placeholder="Ex.: Pompéia - SP"
+                      prepend-inner-icon="mdi-map-marker-outline"
+                      required
+                    />
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="formCadastro.novaParoquiaDiocese"
+                      label="Diocese (Opcional)"
+                      placeholder="Ex.: Diocese de Marília"
+                      prepend-inner-icon="mdi-shield-cross-outline"
+                    />
+                  </v-col>
+                </v-row>
               </template>
 
               <!-- Aviso de upgrade se paróquia existente for FRENTE_UNICA -->
@@ -265,8 +259,6 @@ const irDiretoParaPagamento = ref(false);
 const frenteSelecionadaInput = ref("FAC");
 
 const formLogin = ref({
-  paroquiaIdSelecionada: null,
-  modalidade: null,
   email: "",
   senha: "",
 });
@@ -275,6 +267,7 @@ const formCadastro = ref({
   paroquiaIdExistente: "NOVA_PAROQUIA",
   novaParoquiaNome: "",
   novaParoquiaCidade: "",
+  novaParoquiaDiocese: "",
   planoSelecionado: "PAROQUIA_COMPLETA",
   cicloCobranca: "ANUAL",
   nomeFrente: "FAC",
@@ -292,9 +285,14 @@ const isNovaParoquia = computed(
 );
 
 const opcoesParoquiaCadastro = computed(() => [
-  { label: "+ Cadastrar Nova Paróquia (5 Dias Grátis)", value: "NOVA_PAROQUIA" },
+  {
+    label: "+ Cadastrar Nova Paróquia (5 Dias Grátis)",
+    subtitulo: "Para paróquias que ainda não estão na lista",
+    value: "NOVA_PAROQUIA",
+  },
   ...(acampaStore.paroquiasPublicas || []).map((p) => ({
     label: `${p.nome} (${p.cidade})`,
+    subtitulo: [p.cidade, p.diocese].filter(Boolean).join(" • "),
     value: p.id,
   })),
 ]);
@@ -312,10 +310,6 @@ const exigeUpgradeParoquiaExistente = computed(() => {
   return p.plano === "FRENTE_UNICA" && (p.frentes?.length || 0) >= 1;
 });
 
-const frentesLogin = computed(() =>
-  acampaStore.listarModalidadesDaParoquia(formLogin.value.paroquiaIdSelecionada),
-);
-
 const rotuloPlanoSelecionado = computed(() => {
   if (formCadastro.value.planoSelecionado === "FRENTE_UNICA") return "Frente Única";
   if (formCadastro.value.planoSelecionado === "REDE_FORANIA") return "Rede / Forania";
@@ -331,19 +325,21 @@ watch(frenteSelecionadaInput, (val) => {
   }
 });
 
-watch(
-  () => formLogin.value.paroquiaIdSelecionada,
-  (novoId) => {
-    if (!novoId) {
-      formLogin.value.modalidade = null;
-      return;
-    }
-    const frentes = frentesLogin.value;
-    if (frentes?.length) {
-      formLogin.value.modalidade = frentes[0].codigo;
-    }
-  },
-);
+watch(abaAtiva, async (novaAba) => {
+  erro.value = "";
+  if (novaAba === "cadastro" && !(acampaStore.paroquiasPublicas || []).length) {
+    await carregarListaParoquias();
+  }
+});
+
+async function carregarListaParoquias() {
+  carregandoParoquias.value = true;
+  try {
+    await acampaStore.carregarParoquiasPublicas();
+  } finally {
+    carregandoParoquias.value = false;
+  }
+}
 
 onMounted(async () => {
   if (route.query.modo === "cadastro") {
@@ -356,11 +352,8 @@ onMounted(async () => {
     formCadastro.value.cicloCobranca = String(route.query.ciclo).toUpperCase();
   }
 
-  carregandoParoquias.value = true;
-  try {
-    await acampaStore.carregarParoquiasPublicas();
-  } finally {
-    carregandoParoquias.value = false;
+  if (abaAtiva.value === "cadastro") {
+    await carregarListaParoquias();
   }
 });
 
@@ -368,10 +361,13 @@ async function realizarLogin() {
   erro.value = "";
   enviando.value = true;
   try {
-    await acampaStore.login(formLogin.value);
+    await acampaStore.login({
+      email: formLogin.value.email.trim(),
+      senha: formLogin.value.senha,
+    });
     await router.push("/app/dashboard");
   } catch (err) {
-    erro.value = err.message || "Credenciais inválidas.";
+    erro.value = err.message || "E-mail ou senha inválidos.";
   } finally {
     enviando.value = false;
   }
@@ -381,7 +377,16 @@ async function realizarOnboarding() {
   erro.value = "";
   enviando.value = true;
   try {
-    await acampaStore.onboardingSaas(formCadastro.value);
+    const nomeFrenteFinal =
+      typeof frenteSelecionadaInput.value === "object" && frenteSelecionadaInput.value !== null
+        ? frenteSelecionadaInput.value.label
+        : String(frenteSelecionadaInput.value || "").trim();
+
+    await acampaStore.onboardingSaas({
+      ...formCadastro.value,
+      nomeFrente: nomeFrenteFinal || formCadastro.value.nomeFrente,
+    });
+
     if (irDiretoParaPagamento.value) {
       await router.push({
         path: "/app/configuracoes",

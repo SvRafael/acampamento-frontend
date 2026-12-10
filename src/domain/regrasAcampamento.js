@@ -185,7 +185,6 @@ export function validarElegibilidade(
 ) {
   if (!modalidadeAlvoEdicao) return { apto: true, motivo: "Apto" };
 
-  // Compatibilidade caso a 3ª posição receba o booleano legado
   const listaFrentes = Array.isArray(listaModalidadesParoquia)
     ? listaModalidadesParoquia
     : MODALIDADES_PADRAO;
@@ -252,7 +251,9 @@ export function formatarTamanhoCamiseta(codigo) {
 }
 
 export function calcularTotalInscricaoEquipe(edicao, tamanhoTema, tamanhoServir) {
-  const taxaBase = Number(edicao?.valorEquipe ?? edicao?.valorInscricaoEquipe ?? 0);
+  const taxaBase = Number(
+    edicao?.taxaEquipe ?? edicao?.valorEquipe ?? edicao?.valorInscricaoEquipe ?? 0,
+  );
   const precoTema = comprouCamiseta(tamanhoTema) ? Number(edicao?.valorCamisetaTema ?? 0) : 0;
   const precoServir = comprouCamiseta(tamanhoServir) ? Number(edicao?.valorCamisetaServir ?? 0) : 0;
 

@@ -119,10 +119,72 @@
               </v-chip>
             </v-col>
             <v-col cols="12" sm="8">
-              <strong>Alergias / Restrições:</strong>
+              <strong>Alergias / Condições:</strong>
               <span :class="temAlergia ? 'text-error font-weight-bold' : ''">
-                {{ membro.pessoa.alergias || "Nenhuma" }}
+                {{ form.alergias || "Nenhuma" }}
               </span>
+            </v-col>
+
+            <v-col cols="12" class="mt-2">
+              <div class="d-flex flex-wrap justify-space-between align-center ga-2 mb-1">
+                <strong>Medicamentos & Protocolos SOS:</strong>
+                <v-btn
+                  v-if="!somenteLeitura"
+                  size="x-small"
+                  color="primary"
+                  variant="text"
+                  :prepend-icon="editandoSaude ? 'mdi-check' : 'mdi-pencil-outline'"
+                  @click="alternarEdicaoSaude"
+                >
+                  {{ editandoSaude ? "Concluir Edição" : "Editar Saúde" }}
+                </v-btn>
+              </div>
+
+              <div v-if="!editandoSaude">
+                <div
+                  v-if="(form.medicamentos || []).length > 0"
+                  class="d-flex flex-column ga-1 mt-1"
+                >
+                  <div
+                    v-for="(med, idx) in form.medicamentos"
+                    :key="`${med.nome}-${idx}`"
+                    class="pa-2 rounded border bg-white d-flex flex-wrap align-center ga-2 text-caption"
+                  >
+                    <v-chip
+                      size="x-small"
+                      :color="med.tipoUso === 'SOS' ? 'error' : 'primary'"
+                      variant="flat"
+                      class="font-weight-bold"
+                    >
+                      {{ med.tipoUso === "SOS" ? "SOS" : "HORÁRIO FIXO" }}
+                    </v-chip>
+                    <strong>{{ med.nome }}</strong>
+                    <span>
+                      — {{ med.tipoUso === "SOS" ? "Usar:" : "Horário:" }} {{ med.horario }}
+                    </span>
+                    <span v-if="med.observacao" class="text-medium-emphasis">
+                      ({{ med.observacao }})
+                    </span>
+                  </div>
+                </div>
+                <span v-else class="text-caption text-medium-emphasis">
+                  Nenhum medicamento ou protocolo SOS informado.
+                </span>
+              </div>
+
+              <v-card v-else variant="outlined" class="pa-3 mt-2 bg-white">
+                <v-text-field
+                  v-model="form.alergias"
+                  label="Alergias, asma ou condições de saúde"
+                  placeholder="Ex.: Alergia a dipirona, asma leve, intolerância à lactose..."
+                  density="comfortable"
+                  class="mb-3"
+                />
+                <FichaSaudeMedicamentosInput
+                  ref="medicamentosInputRef"
+                  v-model="form.medicamentos"
+                />
+              </v-card>
             </v-col>
           </v-row>
         </v-card>
@@ -165,8 +227,21 @@
             </v-col>
 
             <v-col cols="12" class="mt-2">
-              <strong>Todos os Acampamentos que Serviu (Todas as Paróquias):</strong>
-              <div class="d-flex flex-wrap ga-1 mt-1">
+              <div class="d-flex flex-wrap justify-space-between align-center ga-2">
+                <strong>Todos os Acampamentos que Serviu (Todas as Paróquias):</strong>
+                <v-btn
+                  v-if="!somenteLeitura"
+                  size="x-small"
+                  color="primary"
+                  variant="text"
+                  :prepend-icon="editandoHistorico ? 'mdi-check' : 'mdi-pencil-outline'"
+                  @click="alternarEdicaoHistorico"
+                >
+                  {{ editandoHistorico ? "Concluir Edição" : "Editar Histórico" }}
+                </v-btn>
+              </div>
+
+              <div v-if="!editandoHistorico" class="d-flex flex-wrap ga-1 mt-1">
                 <v-chip
                   v-for="srv in historicoCompleto.comoServo"
                   :key="srv.id"
@@ -185,7 +260,7 @@
                 </v-chip>
 
                 <v-chip
-                  v-for="hist in historicoCompleto.legadoEquipes"
+                  v-for="hist in historicoLegadoExibicao"
                   :key="hist"
                   size="x-small"
                   color="secondary"
@@ -195,7 +270,9 @@
                 </v-chip>
 
                 <v-chip
-                  v-if="historicoCompleto.totalComoServo === 0"
+                  v-if="
+                    historicoCompleto.comoServo.length === 0 && historicoLegadoExibicao.length === 0
+                  "
                   size="x-small"
                   color="info"
                   variant="tonal"
@@ -203,6 +280,15 @@
                   1º Servir
                 </v-chip>
               </div>
+
+              <v-card v-else variant="outlined" class="pa-3 mt-2 bg-white">
+                <HistoricoEquipesInput
+                  ref="historicoInputRef"
+                  v-model="form.historicoEquipes"
+                  :equipes-disponiveis="acampaStore.equipes"
+                  :frentes-disponiveis="acampaStore.modalidadesParoquiaAtiva"
+                />
+              </v-card>
             </v-col>
           </v-row>
         </v-card>
@@ -316,6 +402,12 @@
                   >
                     {{ statusCalculado.label }}
                   </v-chip>
+                  <div
+                    v-if="statusCalculado.restante > 0"
+                    class="text-caption text-warning font-weight-medium mt-1"
+                  >
+                    Falta: {{ formatarMoeda(statusCalculado.restante) }}
+                  </div>
                 </div>
 
                 <v-btn
@@ -361,12 +453,19 @@
         </div>
 
         <div class="d-flex ga-2">
-          <v-btn variant="text" @click="$emit('update:modelValue', false)"> Fechar </v-btn>
+          <v-btn
+            variant="text"
+            :disabled="salvandoPassaporte"
+            @click="$emit('update:modelValue', false)"
+          >
+            Fechar
+          </v-btn>
           <v-btn
             v-if="!somenteLeitura"
             color="primary"
             variant="flat"
             prepend-icon="mdi-content-save"
+            :loading="salvandoPassaporte"
             @click="salvar"
           >
             Salvar Alterações
@@ -380,11 +479,14 @@
 <script setup>
 import { ref, watch, computed } from "vue";
 import { useAcampamentoStore } from "@/stores/acampamentoStore";
-import { OPCOES_CAMISETA, calcularTotalInscricaoEquipe } from "@/domain/regrasAcampamento";
+import { OPCOES_CAMISETA } from "@/domain/regrasAcampamento";
+import HistoricoEquipesInput from "@/components/HistoricoEquipesInput.vue";
+import FichaSaudeMedicamentosInput from "@/components/FichaSaudeMedicamentosInput.vue";
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   membro: { type: Object, default: null },
+  edicao: { type: Object, default: null },
   taxaIntegral: { type: Number, default: 0 },
   somenteLeitura: { type: Boolean, default: false },
 });
@@ -393,6 +495,13 @@ const emit = defineEmits(["update:modelValue", "salvar", "cortar", "copiar-link"
 
 const acampaStore = useAcampamentoStore();
 const form = ref(null);
+const editandoSaude = ref(false);
+const editandoHistorico = ref(false);
+const salvandoPassaporte = ref(false);
+const medicamentosInputRef = ref(null);
+const historicoInputRef = ref(null);
+
+const edicaoAtual = computed(() => props.edicao || acampaStore.edicaoAtiva || {});
 
 const opcoesEquipe = computed(() => [
   { codigo: null, nome: "Sem equipe (Aguardando Divisão)" },
@@ -400,7 +509,7 @@ const opcoesEquipe = computed(() => [
 ]);
 
 const opcoesCamisetaTema = computed(() => {
-  const preco = Number(acampaStore.edicaoAtiva?.valorCamisetaTema || 0);
+  const preco = Number(edicaoAtual.value?.valorCamisetaTema || 0);
   return OPCOES_CAMISETA.map((op) => ({
     ...op,
     tituloComPreco:
@@ -413,7 +522,7 @@ const opcoesCamisetaTema = computed(() => {
 });
 
 const opcoesCamisetaServir = computed(() => {
-  const preco = Number(acampaStore.edicaoAtiva?.valorCamisetaServir || 0);
+  const preco = Number(edicaoAtual.value?.valorCamisetaServir || 0);
   return OPCOES_CAMISETA.map((op) => ({
     ...op,
     tituloComPreco:
@@ -435,7 +544,11 @@ const resumoCaminhada = computed(() => {
 });
 
 const historicoCompleto = computed(() => {
-  if (!props.membro?.pessoa?.id) {
+  const p = props.membro?.pessoa;
+  if (p?.historicoCompleto) {
+    return p.historicoCompleto;
+  }
+  if (!p?.id) {
     return {
       comoCampista: [],
       comoServo: [],
@@ -445,66 +558,124 @@ const historicoCompleto = computed(() => {
       totalCoordenacoes: 0,
     };
   }
-  return acampaStore.obterHistoricoCompletoPessoa(props.membro.pessoa.id);
+  return acampaStore.obterHistoricoCompletoPessoa(p.id);
 });
 
+const historicoLegadoExibicao = computed(() => {
+  if (Array.isArray(form.value?.historicoEquipes)) {
+    return form.value.historicoEquipes;
+  }
+  return props.membro?.pessoa?.historicoEquipes || historicoCompleto.value?.legadoEquipes || [];
+});
+
+function inicializarForm(novoMembro) {
+  editandoSaude.value = false;
+  editandoHistorico.value = false;
+  if (novoMembro) {
+    const historicoInicial = Array.isArray(novoMembro.pessoa?.historicoEquipes)
+      ? [...novoMembro.pessoa.historicoEquipes]
+      : Array.isArray(novoMembro.pessoa?.historicoCompleto?.legadoEquipes)
+        ? [...novoMembro.pessoa.historicoCompleto.legadoEquipes]
+        : [];
+
+    const medicamentosInicial = Array.isArray(novoMembro.pessoa?.medicamentos)
+      ? novoMembro.pessoa.medicamentos.map((m) => ({ ...m }))
+      : [];
+
+    form.value = {
+      equipeAlocada: novoMembro.equipeAlocada ?? null,
+      funcao: novoMembro.funcao || "SERVO",
+      tamanhoCamisetaTema: novoMembro.tamanhoCamisetaTema || "NAO_COMPRAR",
+      tamanhoCamisetaServir: novoMembro.tamanhoCamisetaServir || "NAO_COMPRAR",
+      valorPago: Number(novoMembro.valorPago || 0),
+      alergias: novoMembro.pessoa?.alergias || "",
+      medicamentos: medicamentosInicial,
+      historicoEquipes: historicoInicial,
+    };
+  } else {
+    form.value = null;
+  }
+}
+
 watch(
-  () => props.membro,
-  (novoMembro) => {
-    if (novoMembro) {
-      form.value = {
-        equipeAlocada: novoMembro.equipeAlocada ?? null,
-        funcao: novoMembro.funcao || "SERVO",
-        tamanhoCamisetaTema: novoMembro.tamanhoCamisetaTema || "NAO_COMPRAR",
-        tamanhoCamisetaServir: novoMembro.tamanhoCamisetaServir || "NAO_COMPRAR",
-        valorPago: Number(novoMembro.valorPago || 0),
-      };
-    } else {
-      form.value = null;
+  () => [props.membro, props.modelValue],
+  ([novoMembro, aberto]) => {
+    if (aberto || novoMembro) {
+      inicializarForm(novoMembro);
     }
   },
   { immediate: true },
 );
 
+function alternarEdicaoSaude() {
+  if (editandoSaude.value) {
+    medicamentosInputRef.value?.confirmarPendente();
+  }
+  editandoSaude.value = !editandoSaude.value;
+}
+
+function alternarEdicaoHistorico() {
+  if (editandoHistorico.value) {
+    historicoInputRef.value?.confirmarPendente();
+  }
+  editandoHistorico.value = !editandoHistorico.value;
+}
+
 const totalCalculado = computed(() => {
-  if (!form.value) {
+  const ed = edicaoAtual.value;
+  const taxaBase = Number(ed.taxaEquipe ?? 0);
+  const valorUnitTema = Number(ed.valorCamisetaTema ?? 0);
+  const valorUnitServir = Number(ed.valorCamisetaServir ?? 0);
+
+  const tema = String(form.value?.tamanhoCamisetaTema || "NAO_COMPRAR")
+    .trim()
+    .toUpperCase();
+  const servir = String(form.value?.tamanhoCamisetaServir || "NAO_COMPRAR")
+    .trim()
+    .toUpperCase();
+
+  const comprouTema = Boolean(tema && tema !== "NAO_COMPRAR" && tema !== "NENHUMA");
+  const comprouServir = Boolean(servir && servir !== "NAO_COMPRAR" && servir !== "NENHUMA");
+
+  const precoTema = comprouTema ? valorUnitTema : 0;
+  const precoServir = comprouServir ? valorUnitServir : 0;
+  const soma = Number((taxaBase + precoTema + precoServir).toFixed(2));
+
+  if (soma === 0 && Number(props.membro?.valorTotalDevido || 0) > 0) {
+    const devidoBackend = Number(props.membro.valorTotalDevido);
     return {
-      taxaBase: props.taxaIntegral,
+      taxaBase: devidoBackend,
       precoTema: 0,
       precoServir: 0,
-      total: props.taxaIntegral,
+      total: devidoBackend,
     };
   }
-  if (acampaStore.edicaoAtiva) {
-    return calcularTotalInscricaoEquipe(
-      acampaStore.edicaoAtiva,
-      form.value.tamanhoCamisetaTema,
-      form.value.tamanhoCamisetaServir,
-    );
-  }
+
   return {
-    taxaBase: props.taxaIntegral,
-    precoTema: 0,
-    precoServir: 0,
-    total: props.taxaIntegral,
+    taxaBase,
+    precoTema,
+    precoServir,
+    total: soma,
   };
 });
 
 const temAlergia = computed(() => {
-  const alergia = (props.membro?.pessoa?.alergias || "").trim().toLowerCase();
-  return alergia && alergia !== "nenhuma" && alergia !== "não" && alergia !== "nao";
+  const texto = (form.value?.alergias ?? props.membro?.pessoa?.alergias ?? "").trim().toLowerCase();
+  return texto && texto !== "nenhuma" && texto !== "não" && texto !== "nao";
 });
 
 const statusCalculado = computed(() => {
-  const pago = Number(form.value?.valorPago || 0);
-  const total = totalCalculado.value.total;
+  const pago = Number(Number(form.value?.valorPago || 0).toFixed(2));
+  const total = Number(Number(totalCalculado.value.total || 0).toFixed(2));
+  const restante = Number(Math.max(0, total - pago).toFixed(2));
+
   if (pago >= total) {
-    return { label: "Pagamento Completo", cor: "success" };
+    return { label: "Pagamento Completo", cor: "success", restante: 0 };
   }
   if (pago > 0) {
-    return { label: "Pagamento Parcial", cor: "warning" };
+    return { label: "Pagamento Parcial", cor: "warning", restante };
   }
-  return { label: "Pendente", cor: "error" };
+  return { label: "Pendente", cor: "error", restante };
 });
 
 function formatarMoeda(valor) {
@@ -523,8 +694,66 @@ function calcularIdade(dataNasc) {
   return idade;
 }
 
-function salvar() {
+async function salvar() {
   if (!props.membro || !form.value) return;
+
+  if (editandoSaude.value) {
+    medicamentosInputRef.value?.confirmarPendente();
+  }
+  if (editandoHistorico.value) {
+    historicoInputRef.value?.confirmarPendente();
+  }
+
+  const p = props.membro.pessoa || {};
+
+  const historicoOriginal = Array.isArray(p.historicoEquipes) ? p.historicoEquipes : [];
+  const historicoAtual = Array.isArray(form.value.historicoEquipes)
+    ? form.value.historicoEquipes
+    : [];
+  const historicoAlterado =
+    historicoOriginal.length !== historicoAtual.length ||
+    historicoOriginal.some((item, i) => item !== historicoAtual[i]);
+
+  const alergiasOriginal = (p.alergias || "").trim();
+  const alergiasAtual = (form.value.alergias || "").trim();
+  const alergiasAlterada = alergiasOriginal !== alergiasAtual;
+
+  const medicamentosOriginal = Array.isArray(p.medicamentos) ? p.medicamentos : [];
+  const medicamentosAtual = Array.isArray(form.value.medicamentos) ? form.value.medicamentos : [];
+  const medicamentosAlterados =
+    JSON.stringify(medicamentosOriginal) !== JSON.stringify(medicamentosAtual);
+
+  if ((historicoAlterado || alergiasAlterada || medicamentosAlterados) && p.id) {
+    salvandoPassaporte.value = true;
+    try {
+      await acampaStore.salvarPessoaNoBancoUnico({
+        id: p.id,
+        cpf: p.cpf,
+        nomeCompleto: p.nomeCompleto,
+        sexo: p.sexo,
+        dataNascimento: p.dataNascimento || null,
+        whatsapp: p.whatsapp || null,
+        tamanhoCamiseta: p.tamanhoCamiseta || null,
+        instagram: p.instagram || null,
+        profissao: p.profissao || null,
+        tipoSanguineo: p.tipoSanguineo || null,
+        alergias: alergiasAtual || null,
+        medicamentos: medicamentosAtual.map((m) => ({ ...m })),
+        sacramentos: Array.isArray(p.sacramentos) ? [...p.sacramentos] : [],
+        cursosSantoAndre: Array.isArray(p.cursosSantoAndre) ? [...p.cursosSantoAndre] : [],
+        modalidadesConcluidas: Array.isArray(p.modalidadesConcluidas)
+          ? [...p.modalidadesConcluidas]
+          : [],
+        historicoEquipes: [...historicoAtual],
+        talentos: p.talentos || null,
+        usoImagemAceito: p.usoImagemAceito ?? true,
+        lgpdAceito: p.lgpdAceito ?? true,
+      });
+    } finally {
+      salvandoPassaporte.value = false;
+    }
+  }
+
   emit("salvar", {
     inscricaoId: props.membro.id,
     campos: {

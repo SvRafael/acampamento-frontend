@@ -4,7 +4,8 @@
       <div>
         <h1 class="text-h5 font-weight-bold text-secondary">Configurações da Paróquia & SaaS</h1>
         <p class="text-body-2 text-medium-emphasis">
-          Gerencie equipes, frentes, conta de recebimento da paróquia e a assinatura da plataforma.
+          Gerencie equipes, regras da frente, conta de recebimento da paróquia e a assinatura da
+          plataforma.
         </p>
       </div>
     </div>
@@ -228,13 +229,14 @@
 
         <!-- ==================== ABA 3: FRENTES / MODALIDADES ==================== -->
         <div v-else-if="aba === 'frentes'">
-          <div class="d-flex flex-wrap justify-space-between align-center ga-2 mb-4">
-            <div class="text-subtitle-1 font-weight-bold text-secondary">
-              Frentes Cadastradas na Paróquia
-            </div>
-            <v-btn color="primary" prepend-icon="mdi-plus" @click="abrirNovaFrente">
-              Adicionar Frente
-            </v-btn>
+          <v-alert type="info" variant="tonal" class="mb-5">
+            Cada frente possui seu próprio acesso e coordenação. Para cadastrar outra frente nesta
+            paróquia com e-mail e senha próprios, utilize a aba
+            <strong>Criar Acesso</strong> na tela inicial de login e selecione esta paróquia.
+          </v-alert>
+
+          <div class="text-subtitle-1 font-weight-bold text-secondary mb-3">
+            Frentes Cadastradas na Paróquia
           </div>
 
           <v-row>
@@ -245,16 +247,48 @@
               sm="6"
               md="4"
             >
-              <v-card variant="outlined" class="pa-4 h-100">
-                <div class="d-flex justify-space-between align-center mb-1">
-                  <span class="font-weight-bold text-secondary">{{ frente.label }}</span>
-                  <v-chip size="x-small" color="primary" variant="tonal">
-                    {{ frente.codigo }}
-                  </v-chip>
+              <v-card
+                variant="outlined"
+                class="pa-4 h-100 d-flex flex-column justify-space-between"
+                :style="
+                  isFrenteLogada(frente.codigo)
+                    ? 'border-color: #1e3a8a; background-color: #f8fafc;'
+                    : ''
+                "
+              >
+                <div>
+                  <div class="d-flex justify-space-between align-center ga-2 mb-2">
+                    <span class="font-weight-bold text-secondary">{{ frente.label }}</span>
+                    <v-chip
+                      size="x-small"
+                      :color="isFrenteLogada(frente.codigo) ? 'primary' : 'secondary'"
+                      :variant="isFrenteLogada(frente.codigo) ? 'flat' : 'tonal'"
+                    >
+                      {{ isFrenteLogada(frente.codigo) ? "Sua Frente" : frente.codigo }}
+                    </v-chip>
+                  </div>
+
+                  <div class="text-caption text-medium-emphasis mb-1">
+                    Pré-requisito de caminhada:
+                    <strong>{{ frente.requisitoCodigo || "Nenhum (Entrada livre)" }}</strong>
+                  </div>
+
+                  <div v-if="frente.descricao" class="text-caption text-medium-emphasis">
+                    {{ frente.descricao }}
+                  </div>
                 </div>
-                <div class="text-caption text-medium-emphasis">
-                  Pré-requisito:
-                  <strong>{{ frente.requisitoCodigo || "Nenhum (Entrada livre)" }}</strong>
+
+                <div v-if="isFrenteLogada(frente.codigo)" class="mt-3 pt-2 border-t">
+                  <v-btn
+                    size="small"
+                    color="primary"
+                    variant="tonal"
+                    block
+                    prepend-icon="mdi-pencil-outline"
+                    @click="abrirEditarFrenteAtiva(frente)"
+                  >
+                    Editar Regras da Frente
+                  </v-btn>
                 </div>
               </v-card>
             </v-col>
@@ -268,19 +302,14 @@
               Catálogo de Equipes de Trabalho
             </div>
             <div class="d-flex ga-2">
-              <v-btn
-                variant="outlined"
-                color="secondary"
-                size="small"
-                @click="acampaStore.restaurarEquipesPadrao"
-              >
+              <v-btn variant="outlined" color="secondary" size="small" @click="restaurarEquipes">
                 Restaurar 14 Padrão
               </v-btn>
               <v-btn
                 color="primary"
                 size="small"
                 prepend-icon="mdi-plus"
-                @click="dialogNovaEquipe = true"
+                @click="abrirModalNovaEquipe"
               >
                 Nova Equipe
               </v-btn>
@@ -302,7 +331,7 @@
                   size="small"
                   variant="text"
                   color="error"
-                  @click="acampaStore.removerEquipeConfig(eq.codigo)"
+                  @click="removerEquipe(eq.codigo)"
                 />
               </v-card>
             </v-col>
@@ -421,29 +450,32 @@
       </v-card>
     </v-dialog>
 
-    <!-- ==================== MODAL NOVA FRENTE ==================== -->
-    <v-dialog v-model="dialogNovaFrente" max-width="480">
+    <!-- ==================== MODAL EDITAR REGRAS DA FRENTE ATIVA ==================== -->
+    <v-dialog v-model="dialogEditarFrente" max-width="480">
       <v-card>
-        <v-card-title>Nova Frente / Modalidade</v-card-title>
+        <v-card-title>Editar Regras da Frente ({{ formFrenteAtiva.codigo }})</v-card-title>
         <v-card-text>
-          <v-text-field
-            v-model="novaFrente.label"
-            label="Nome da Frente (ex.: Acampamento Sênior)"
-          />
-          <v-text-field v-model="novaFrente.codigo" label="Código (ex.: SENIOR)" />
+          <v-text-field v-model="formFrenteAtiva.label" label="Nome de Exibição da Frente *" />
           <v-select
-            v-model="novaFrente.requisitoCodigo"
-            :items="acampaStore.modalidadesParoquiaAtiva"
+            v-model="formFrenteAtiva.requisitoCodigo"
+            :items="opcoesPreRequisito"
             item-title="label"
             item-value="codigo"
             label="Pré-requisito de Caminhada (Opcional)"
             clearable
           />
+          <v-textarea
+            v-model="formFrenteAtiva.descricao"
+            label="Descrição / Observação da Frente"
+            rows="2"
+          />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
-          <v-btn variant="text" @click="dialogNovaFrente = false">Cancelar</v-btn>
-          <v-btn color="primary" @click="criarNovaFrente">Salvar</v-btn>
+          <v-btn variant="text" @click="dialogEditarFrente = false">Cancelar</v-btn>
+          <v-btn color="primary" :loading="salvandoFrente" @click="salvarFrenteAtiva">
+            Salvar Alterações
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -453,13 +485,39 @@
       <v-card>
         <v-card-title>Nova Equipe de Trabalho</v-card-title>
         <v-card-text>
-          <v-text-field v-model="novaEquipe.nome" label="Nome da Equipe" />
-          <v-text-field v-model="novaEquipe.codigo" label="Código (ex.: APOIO_EXTERNO)" />
+          <v-text-field
+            v-model="novaEquipe.nome"
+            label="Nome da Equipe *"
+            placeholder="Ex.: Apoio Externo"
+          />
+          <v-text-field
+            v-model="novaEquipe.codigo"
+            label="Código (Opcional)"
+            placeholder="Ex.: APOIO_EXTERNO"
+          />
+          <v-select
+            v-model="novaEquipe.icone"
+            :items="ICONES_EQUIPES_DISPONIVEIS"
+            item-title="title"
+            item-value="value"
+            label="Ícone da Equipe"
+          >
+            <template #prepend-inner>
+              <v-icon :icon="novaEquipe.icone || 'mdi-account-group'" color="primary" />
+            </template>
+          </v-select>
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn variant="text" @click="dialogNovaEquipe = false">Cancelar</v-btn>
-          <v-btn color="primary" @click="criarNovaEquipe">Salvar</v-btn>
+          <v-btn
+            color="primary"
+            :loading="salvandoEquipe"
+            :disabled="!novaEquipe.nome?.trim()"
+            @click="criarNovaEquipe"
+          >
+            Salvar
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -470,7 +528,8 @@
 import { ref, computed, watch, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { useAcampamentoStore } from "@/stores/acampamentoStore";
-import { paroquiaApi } from "@/services/api";
+import { ICONES_EQUIPES_DISPONIVEIS, MODALIDADES_PADRAO } from "@/domain/regrasAcampamento";
+import { paroquiaApi, configApi } from "@/services/api";
 
 const route = useRoute();
 const acampaStore = useAcampamentoStore();
@@ -499,11 +558,20 @@ const formRecebimento = ref({
   repassarTaxaCartao: false,
 });
 
-const dialogNovaFrente = ref(false);
-const novaFrente = ref({ codigo: "", label: "", requisitoCodigo: null, descricao: "" });
+const dialogEditarFrente = ref(false);
+const salvandoFrente = ref(false);
+const formFrenteAtiva = ref({ codigo: "", label: "", requisitoCodigo: null, descricao: "" });
 
 const dialogNovaEquipe = ref(false);
+const salvandoEquipe = ref(false);
 const novaEquipe = ref({ codigo: "", nome: "", icone: "mdi-account-group" });
+
+const opcoesPreRequisito = computed(() => {
+  const mapa = new Map();
+  MODALIDADES_PADRAO.forEach((m) => mapa.set(m.codigo, m));
+  (acampaStore.modalidadesParoquiaAtiva || []).forEach((m) => mapa.set(m.codigo, m));
+  return Array.from(mapa.values());
+});
 
 const corStatusAssinatura = computed(() => {
   const st = acampaStore.paroquiaAtiva?.statusAssinatura;
@@ -528,6 +596,12 @@ const valorCheckoutFormatado = computed(() => {
   if (checkoutForm.value.planoCodigo === "REDE_FORANIA") valor = anual ? 4548 : 469;
   return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 });
+
+function isFrenteLogada(codigo) {
+  return (
+    String(codigo || "").toUpperCase() === String(acampaStore.modalidadeLogada || "").toUpperCase()
+  );
+}
 
 watch(
   () => acampaStore.paroquiaAtiva,
@@ -595,33 +669,68 @@ async function salvarRecebimento() {
   }
 }
 
-function abrirNovaFrente() {
-  if (!acampaStore.planoParoquiaAtiva?.podeAdicionarNovaFrente) {
-    aba.value = "assinatura";
-    checkoutForm.value.planoCodigo = "PAROQUIA_COMPLETA";
-    dialogCheckoutSaas.value = true;
-    return;
-  }
-  dialogNovaFrente.value = true;
+function abrirEditarFrenteAtiva(frente) {
+  formFrenteAtiva.value = {
+    codigo: frente.codigo,
+    label: frente.label || "",
+    requisitoCodigo: frente.requisitoCodigo || null,
+    descricao: frente.descricao || "",
+  };
+  dialogEditarFrente.value = true;
 }
 
-async function criarNovaFrente() {
-  const res = await acampaStore.salvarModalidadeParoquia(novaFrente.value);
-  if (res?.erroLimitePlano) {
-    dialogNovaFrente.value = false;
-    aba.value = "assinatura";
-    dialogCheckoutSaas.value = true;
-    return;
+async function salvarFrenteAtiva() {
+  salvandoFrente.value = true;
+  mensagemErro.value = "";
+  try {
+    await configApi.salvarModalidade(formFrenteAtiva.value);
+    await acampaStore.recarregarParoquia();
+    dialogEditarFrente.value = false;
+    mensagemSucesso.value = "Regras da frente atualizadas com sucesso!";
+  } catch (err) {
+    mensagemErro.value = err.message || "Não foi possível atualizar as regras da frente.";
+  } finally {
+    salvandoFrente.value = false;
   }
-  dialogNovaFrente.value = false;
-  novaFrente.value = { codigo: "", label: "", requisitoCodigo: null, descricao: "" };
-  mensagemSucesso.value = "Frente adicionada à paróquia!";
+}
+
+function abrirModalNovaEquipe() {
+  novaEquipe.value = { codigo: "", nome: "", icone: "mdi-account-group" };
+  dialogNovaEquipe.value = true;
 }
 
 async function criarNovaEquipe() {
-  await acampaStore.salvarEquipeConfig(novaEquipe.value);
-  dialogNovaEquipe.value = false;
-  novaEquipe.value = { codigo: "", nome: "", icone: "mdi-account-group" };
-  mensagemSucesso.value = "Equipe salva com sucesso!";
+  salvandoEquipe.value = true;
+  mensagemErro.value = "";
+  try {
+    await acampaStore.salvarEquipeConfig(novaEquipe.value);
+    dialogNovaEquipe.value = false;
+    novaEquipe.value = { codigo: "", nome: "", icone: "mdi-account-group" };
+    mensagemSucesso.value = "Equipe salva com sucesso!";
+  } catch (err) {
+    mensagemErro.value = err.message || "Não foi possível salvar a equipe.";
+  } finally {
+    salvandoEquipe.value = false;
+  }
+}
+
+async function removerEquipe(codigo) {
+  mensagemErro.value = "";
+  try {
+    await acampaStore.removerEquipeConfig(codigo);
+    mensagemSucesso.value = "Equipe removida com sucesso.";
+  } catch (err) {
+    mensagemErro.value = err.message || "Não foi possível remover a equipe.";
+  }
+}
+
+async function restaurarEquipes() {
+  mensagemErro.value = "";
+  try {
+    await acampaStore.restaurarEquipesPadrao();
+    mensagemSucesso.value = "Catálogo restaurado para as 14 equipes padrão.";
+  } catch (err) {
+    mensagemErro.value = err.message || "Não foi possível restaurar as equipes padrão.";
+  }
 }
 </script>

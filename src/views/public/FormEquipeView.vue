@@ -180,7 +180,7 @@
                 variant="tonal"
                 density="compact"
               >
-                <strong>Status para {{ edicao?.modalidade }}:</strong>
+                <strong>Status para {{ modalidadeAlvoEdicao }}:</strong>
                 {{ elegibilidadeAtual.motivo }}
               </v-alert>
             </v-col>
@@ -211,6 +211,15 @@
               <v-text-field
                 v-model="form.talentos"
                 label="Talentos / Habilidades (ex.: toca violão, canta, enfermagem, cozinha, elétrica)"
+              />
+            </v-col>
+
+            <v-col cols="12" class="mt-2">
+              <HistoricoEquipesInput
+                ref="historicoInputRef"
+                v-model="form.historicoEquipes"
+                :equipes-disponiveis="edicao?.equipesParoquia"
+                :frentes-disponiveis="opcoesModalidades"
               />
             </v-col>
           </v-row>
@@ -252,8 +261,9 @@
 
           <v-divider class="my-5" />
 
+          <!-- Seção 4: Saúde & Termos (LGPD) -->
           <div class="text-subtitle-1 font-weight-bold text-secondary mb-3">
-            4. Saúde & Termos (LGPD)
+            4. Saúde, Medicamentos & Termos (LGPD)
           </div>
 
           <v-row>
@@ -269,9 +279,13 @@
             <v-col cols="12" sm="8">
               <v-text-field
                 v-model="form.alergias"
-                label="Alergias, medicamentos de uso contínuo ou restrições alimentares"
-                placeholder="Deixe em branco caso não possua"
+                label="Alergias, asma, condições médicas ou restrições alimentares"
+                placeholder="Ex.: Alergia a dipirona, asma leve, intolerância à lactose..."
               />
+            </v-col>
+
+            <v-col cols="12">
+              <FichaSaudeMedicamentosInput ref="medicamentosInputRef" v-model="form.medicamentos" />
             </v-col>
 
             <v-col cols="12">
@@ -396,6 +410,8 @@ import {
   validarElegibilidade,
   comprouCamiseta,
 } from "@/domain/regrasAcampamento";
+import HistoricoEquipesInput from "@/components/HistoricoEquipesInput.vue";
+import FichaSaudeMedicamentosInput from "@/components/FichaSaudeMedicamentosInput.vue";
 
 const route = useRoute();
 const edicaoId = route.params.edicaoId;
@@ -409,6 +425,8 @@ const erroEnvio = ref("");
 const inscricaoConcluida = ref(false);
 const edicao = ref(null);
 const formRef = ref(null);
+const historicoInputRef = ref(null);
+const medicamentosInputRef = ref(null);
 
 const criarFormInicial = () => ({
   cpf: "",
@@ -423,9 +441,11 @@ const criarFormInicial = () => ({
   profissao: "",
   tipoSanguineo: null,
   alergias: "",
+  medicamentos: [],
   sacramentos: [],
   cursosSantoAndre: [],
   modalidadesConcluidas: [],
+  historicoEquipes: [],
   talentos: "",
   servindoOutroAcampamento: false,
   qualOutroAcampamento: "",
@@ -435,6 +455,10 @@ const criarFormInicial = () => ({
 });
 
 const form = ref(criarFormInicial());
+
+const modalidadeAlvoEdicao = computed(
+  () => edicao.value?.modalidadeCodigo || edicao.value?.modalidade || "",
+);
 
 const opcoesModalidades = computed(() =>
   edicao.value?.modalidadesParoquia?.length ? edicao.value.modalidadesParoquia : LISTA_MODALIDADES,
@@ -486,7 +510,7 @@ const resumoPagamento = computed(() => {
 const elegibilidadeAtual = computed(() =>
   validarElegibilidade(
     form.value.modalidadesConcluidas,
-    edicao.value?.modalidade,
+    modalidadeAlvoEdicao.value,
     opcoesModalidades.value,
   ),
 );
@@ -494,6 +518,10 @@ const elegibilidadeAtual = computed(() =>
 onMounted(async () => {
   try {
     edicao.value = await publicoApi.obterEdicao(edicaoId);
+    if (route.query.cpf) {
+      form.value.cpf = String(route.query.cpf);
+      await consultarCpfNoPassaporte();
+    }
   } catch (err) {
     erroCarga.value = err.message || "Não foi possível localizar esta edição.";
   } finally {
@@ -519,6 +547,7 @@ async function consultarCpfNoPassaporte() {
       form.value.profissao = pessoa.profissao || form.value.profissao;
       form.value.tipoSanguineo = pessoa.tipoSanguineo || form.value.tipoSanguineo;
       form.value.alergias = pessoa.alergias || form.value.alergias;
+      form.value.medicamentos = Array.isArray(pessoa.medicamentos) ? [...pessoa.medicamentos] : [];
       form.value.sacramentos = Array.isArray(pessoa.sacramentos) ? [...pessoa.sacramentos] : [];
       form.value.cursosSantoAndre = Array.isArray(pessoa.cursosSantoAndre)
         ? [...pessoa.cursosSantoAndre]
@@ -526,6 +555,9 @@ async function consultarCpfNoPassaporte() {
       form.value.modalidadesConcluidas = normalizarModalidadesConcluidas(
         pessoa.modalidadesConcluidas,
       );
+      form.value.historicoEquipes = Array.isArray(pessoa.historicoEquipes)
+        ? [...pessoa.historicoEquipes]
+        : [];
       form.value.talentos = pessoa.talentos || form.value.talentos;
     }
   } finally {
@@ -545,6 +577,9 @@ function resetarFormulario() {
 }
 
 async function enviarInscricao() {
+  historicoInputRef.value?.confirmarPendente();
+  medicamentosInputRef.value?.confirmarPendente();
+
   const { valid } = await formRef.value.validate();
   if (!valid) return;
 

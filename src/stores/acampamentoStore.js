@@ -15,14 +15,14 @@ import {
 
 const SESSAO_KEY = "acampa_sessao_usuario";
 
-function normalizarParoquia(p) {
+function normalizarParoquia(p, sessaoAtual = null) {
   if (!p) return null;
   const frentesLista = p.frentes?.length ? p.frentes : MODALIDADES_PADRAO;
   return {
     ...p,
-    statusAssinatura: p.statusAssinatura || "TRIAL",
-    cicloCobranca: p.cicloCobranca || "ANUAL",
-    diasRestantesTrial: p.diasRestantesTrial ?? 5,
+    statusAssinatura: p.statusAssinatura || sessaoAtual?.statusAssinatura || "TRIAL",
+    cicloCobranca: p.cicloCobranca || sessaoAtual?.cicloCobranca || "ANUAL",
+    diasRestantesTrial: p.diasRestantesTrial ?? sessaoAtual?.diasRestantesTrial ?? 5,
     acessoEscritaLiberado: p.acessoEscritaLiberado !== false,
     frentes: frentesLista,
     modalidades: frentesLista,
@@ -456,7 +456,7 @@ export const useAcampamentoStore = defineStore("acampamento", () => {
           campistasApi.listarDaParoquia().catch(() => []),
         ]);
 
-      paroquiaAtiva.value = normalizarParoquia(paroquiaResp);
+      paroquiaAtiva.value = normalizarParoquia(paroquiaResp, sessao.value);
       edicoes.value = (listaEdicoes || []).map(normalizarEdicao);
       equipesConfiguradas.value = listaEquipes || [];
       pessoasParoquia.value = listaPessoas || [];
@@ -507,6 +507,9 @@ export const useAcampamentoStore = defineStore("acampamento", () => {
     const atualizada = normalizarEdicao(await edicoesApi.atualizar(id, payload));
     const idx = edicoes.value.findIndex((e) => e.id === id);
     if (idx !== -1) edicoes.value[idx] = atualizada;
+    if (edicaoAtivaId.value === id) {
+      await carregarDadosDaEdicao(id);
+    }
     return atualizada;
   }
 
@@ -862,5 +865,14 @@ export const useAcampamentoStore = defineStore("acampamento", () => {
     fazerUpgradePlano,
     fazerUpgradePlanoParoquia: fazerUpgradePlano,
     atualizarConfigRecebimento,
+    salvarPessoaNoBancoUnico,
+    salvarPessoa: salvarPessoaNoBancoUnico,
+    alocarServoNaEdicao,
+    atualizarAlocacaoServo,
+    atualizarAlocacaoEquipe: atualizarAlocacaoServo,
+    remanejarServo: atualizarAlocacaoServo,
+    cortarServoDaEdicao,
+    cortarServo: cortarServoDaEdicao,
+    removerServoDaEdicao: cortarServoDaEdicao,
   };
 });
